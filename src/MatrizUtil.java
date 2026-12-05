@@ -1,7 +1,7 @@
 public class MatrizUtil {
     private static final double INF = Double.POSITIVE_INFINITY;
 
-    // (M^k)_ij = nº de caminos distintos de longitud k entre i y j. Semianillo (+,×).
+    /** (M^k)_ij = nº de caminos de longitud k entre i y j. Semianillo (+,×). */
     public static long[][] potenciaCaminos(int[][] m, int k) {
         int n = m.length;
         long[][] r = new long[n][n];
@@ -17,7 +17,7 @@ public class MatrizUtil {
         return r;
     }
 
-    // (W^k)_ij = coste mínimo con ≤ k aristas. Semianillo (min,+).
+    /** (W^k)_ij = coste mínimo con ≤ k aristas. Semianillo (min,+). */
     public static double[][] potenciaMinPlus(double[][] w, int k) {
         int n = w.length;
         double[][] r = new double[n][n];
