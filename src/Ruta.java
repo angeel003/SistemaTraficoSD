@@ -12,8 +12,13 @@ public class Ruta {
     }
 
     public String siguienteTramo() {
-        return tramos.isEmpty() ? null : tramos.get(0);
+    if (tramos.isEmpty()) {
+        return null;
+    } else {
+        return tramos.get(0);
+        }
     }
+
 
     @Override
     public String toString() {
