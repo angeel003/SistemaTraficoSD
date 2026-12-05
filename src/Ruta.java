@@ -1,9 +1,8 @@
 import java.util.List;
 
 public class Ruta {
-    public final List<String> nodos;   // [C1, C5, C2, C3]
-    public final List<String> tramos;  // [C1-C5, C5-C2, C2-C3]
-    public final double coste;         // segundos
+    public final List<String> nodos, tramos;
+    public final double coste;
 
     public Ruta(List<String> nodos, List<String> tramos, double coste) {
         this.nodos = nodos;
@@ -12,13 +11,8 @@ public class Ruta {
     }
 
     public String siguienteTramo() {
-    if (tramos.isEmpty()) {
-        return null;
-    } else {
-        return tramos.get(0);
-        }
+        return tramos.isEmpty() ? null : tramos.get(0);
     }
-
 
     @Override
     public String toString() {
