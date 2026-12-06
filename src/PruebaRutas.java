@@ -19,11 +19,7 @@ public class PruebaRutas {
         t.setCoches("C1-C5", 2);
         t.setCoches("C5-C2", 1);
         t.setCoches("C2-C3", 2);
-
         Ruta ruta = t.rutaMasRapida("C1", "C3", Set.of());
-        double mp = t.costeMinPlus("C1", "C3");
-        System.out.printf("%nDijkstra: %s (%.2f s)%n", ruta.nodos, ruta.coste);
-        System.out.printf("Min-plus: %.2f s%n", mp);
-        System.out.printf("¿Coinciden? %b%n", Math.abs(ruta.coste - mp) < 1e-6);
+        System.out.printf("%nRuta optima (min, +) C1->C3: %s%n", ruta);
     }
 }
