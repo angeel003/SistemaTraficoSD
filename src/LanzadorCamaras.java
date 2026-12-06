@@ -26,11 +26,11 @@ public class LanzadorCamaras {
     static volatile boolean ejecutando = true;
 
     public static void main(String[] args) {
-        // aqui se conectaria la clase real que mueve los coches
-        // en lugar de esta SimulacionTrafico temporal. Necesito List<Coche>.
+        // Inicia la simulacion de trafico y obtiene la lista compartida de coches
         final SimulacionTrafico simulacion = new SimulacionTrafico();
         List<Coche> listaCoches = simulacion.getCoches();
 
+        // Hilo que mueve los coches periodicamente cada 1500 ms
         Thread hiloTrafico = new Thread(new Runnable() {
             public void run() {
                 while (ejecutando) {
@@ -58,6 +58,7 @@ public class LanzadorCamaras {
         System.out.println("Contando coches en cada tramo y enviando UDP a " + HOST_SERVIDOR + ":" + PUERTO_UDP);
         System.out.println("Escribe un cruce (ej: C3) para atascar/desatascar, 'RESUMEN' o 'SALIR':");
 
+        // Lee comandos por consola para consultar el resumen, atascar/desatascar cruces o salir
         Scanner sc = new Scanner(System.in);
         while (sc.hasNextLine()) {
             String linea = sc.nextLine().trim().toUpperCase();
