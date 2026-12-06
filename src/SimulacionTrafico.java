@@ -75,6 +75,10 @@ public class SimulacionTrafico {
     }
 
     public void cambiarAtasco(String cruce) {
+        if (!cruce.matches("C[1-6]")) {
+        System.out.println("Cruce no valido: " + cruce + " (usa C1..C6)");
+        return;
+    }
         if (atascados.contains(cruce)) {
             atascados.remove(cruce);
             System.out.println("Cruce " + cruce + " desatascado");
