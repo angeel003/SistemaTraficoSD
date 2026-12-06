@@ -60,47 +60,59 @@ public class MatrizUtil {
     //Método que dada una matriz de pesos, un entero (máximo de aristas) y una matriz vacía, devuelve una matriz con los costes mínimos y rellena la matriz vacía con el primer trazo hacia el camino óptimo de i a j
     //La esencia es la misma que el método potenciaMinPlus pero además indica el primer paso del camino óptimo
     public static double[][] potenciaMinPlusConCamino(double[][] w, int k, int[][] siguiente) {
-        int n = w.length;
-        double[][] r = new double[n][n];
-
-        for (int i = 0; i < n; i++) {
+        int n = w.length; // n es el número de nodos del grafo 
+        double[][] r = new double[n][n]; //Creamos la matriz resultado que acumula los costes mínimos 
             for (int j = 0; j < n; j++) {
-                if (i == j) {
+                if (i == j)
+                {
                     r[i][j] = 0.0;
                     siguiente[i][j] = i;
-                } else {
+                          } else {
                     r[i][j] = w[i][j];
                     siguiente[i][j] = (w[i][j] < INF) ? j : -1;
                 }
             }
+        //La matriz r tiene 0's en la diagonal, infinito en el resto (moverse de un nodo al mismo tiene coste 0 pero moverse de un nodo a uno distinito sin aristas no es posible (asignamos infinito)
+          
         }
-
+        //En cada paso multiplica r por w una vez siguiendo el producto (min,+), llegando a W^k
         for (int paso = 1; paso < k; paso++) {
-            double[][] next = new double[n][n];
-            int[][] nextSig = new int[n][n];
+            double[][] next = new double[n][n]; // costes de esta iteración
+            int[][] nextSig = new int[n][n]; // primeros saltos de esta iteración
 
             for (int i = 0; i < n; i++) {
                 for (int j = 0; j < n; j++) {
+                     // Empezamos conservando el mejor valor CONOCIDO para (i,j).
+                    // Si ningún intermedio l lo mejora, el valor se mantiene.
                     double min = r[i][j];
                     int mejorSalto = siguiente[i][j];
-
+                    //Probamos con los nodos intermedios l
                     for (int l = 0; l < n; l++) {
-                        if (r[i][l] == INF || w[l][j] == INF) continue;
+                        if (r[i][l] == INF || w[l][j] == INF) continue;  // Si no hay camino i->l o no hay arista l->j, saltamos
+                        // Coste de ir de i a j pasando por l: r[i][l] + w[l][j]
                         double candidato = r[i][l] + w[l][j];
+                         // Si mejora el mínimo actual, lo actualizamos
                         if (candidato < min) {
                             min = candidato;
+                        //El primer salto del camino i->l->j es el mismo que el primer salto del camino i->l ya conocido.
+                        // Por eso copiamos en siguiente[i][l], 
                             mejorSalto = siguiente[i][l];
                         }
                     }
+                    // Guardamos el resultado de esta celda en las matrices temporales
                     next[i][j] = min;
                     nextSig[i][j] = mejorSalto;
                 }
             }
+             // Actualizamos r con los costes de esta iteración
             r = next;
+            // Volcamos los saltos de esta iteración a 'siguiente'
             for (int i = 0; i < n; i++) {
                 System.arraycopy(nextSig[i], 0, siguiente[i], 0, n);
+                // La matriz 'siguiente' ya está rellena (parámetro de salida).
             }
         }
+        // Devolvemos la matriz de costes mínimos (W^k en min,+).
         return r;
     }
 }
