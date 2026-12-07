@@ -62,7 +62,7 @@ public class MatrizUtil {
     public static double[][] potenciaMinPlusConCamino(double[][] w, int k, int[][] siguiente) {
         int n = w.length; // n es el número de nodos del grafo 
         double[][] r = new double[n][n]; //Creamos la matriz resultado que acumula los costes mínimos 
-        for (int=0; i<n; i++){
+        for (int i=0; i<n; i++){
             for (int j = 0; j < n; j++) {
                 if (i == j)
                 {
