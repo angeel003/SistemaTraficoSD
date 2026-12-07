@@ -9,7 +9,8 @@ public class Trafico {
     private static final double PENALIZACION_ATASCO = 1000.0;
     private static final double INF = Double.POSITIVE_INFINITY; //infinito
     private final int[][] validos; //Matriz de adyacencia- vale 1 si existe el camino i→j y 0 si no existe
-    private final int[][] coches; //MAtriz que guarda los coches que hay en cada calle
+    private final int[][] coches; //Matriz que guarda los coches que hay en cada calle
+    private final int[][] espera; //Matriz que guarda el tiempo que ha pasado en cada calle antes de encender un semáforo.
     private final double[][] tiempo; //Coste calculado con BPR de cada calle
     private final int cruces; //Número de nodos
     private final String[] nombres; //Guarda los nombres de los nodos
@@ -24,6 +25,7 @@ public class Trafico {
 
         validos=convertirAMatriz(texto);
         coches=validos;  //Truco para fijar el tamaño de la matriz
+        espera=validos;
         tiempo  = new double[cruces][cruces];
         nombres = new String[cruces];
         indice  = new HashMap<>();
@@ -70,6 +72,7 @@ public class Trafico {
         validos = new int[cruces][cruces];
         coches  = new int[cruces][cruces];
         tiempo  = new double[cruces][cruces];
+        espera  = new double[cruces][cruces];
     //Rellenamos la matriz validos
         for (String[] grupo : tramosCiudad){
             for (String t : grupo) {
