@@ -52,7 +52,7 @@ public class Trafico {
     //CONSTRUCTOR
     public Trafico(String[][] tramosCiudad) //Recibe el String de lanzadorCamaras (cada cadena de carateres es un tramo distinto)
     {
-        LinkedHashSet<String> set = new LinkedHashSet<>(); 
+        LinkedHashSet<String> set = new LinkedHashSet<>();
         for (String[] grupo : tramosCiudad){
             for (String t : grupo) {
                 int g = t.indexOf('-'); //Encuentra el guión en la cadena de caracteres que separa los nodos dado un tramo
@@ -73,7 +73,7 @@ public class Trafico {
         coches  = new int[cruces][cruces];
         tiempo  = new double[cruces][cruces];
         espera  = new int[cruces][cruces];
-    //Rellenamos la matriz validos
+        //Rellenamos la matriz validos
         for (String[] grupo : tramosCiudad){
             for (String t : grupo) {
                 int g = t.indexOf('-');
@@ -88,7 +88,7 @@ public class Trafico {
                 recalcularTiempo(i, j);
     }
 
-//Método que convierte líneas de texto de ristras de 0's y 1's en una matriz int[][]
+    //Método que convierte líneas de texto de ristras de 0's y 1's en una matriz int[][]
     public static int[][] convertirAMatriz(ArrayList<String> lineas) {
         int[][] matriz = new int[lineas.size()][];
         for (int i = 0; i < lineas.size(); i++) {
@@ -102,7 +102,7 @@ public class Trafico {
 
         return matriz;
     }
-//Método que imprime por pantalla la matriz de coches
+    //Método que imprime por pantalla la matriz de coches
     public void MostrarTrafico(){
         for(int i = 0; i< cruces; i++){
             for(int j = 0; j< cruces; j++){
@@ -111,22 +111,22 @@ public class Trafico {
             System.out.println();
         }
     }
-//Método que procesa los mensajes de la cámara y los usa para actualizar la matriz de coches
-public synchronized void actualizar(String mensaje) {
-    try { //Comprueba que los mensajes obtenidos por la cámara son correctos (al menos se ha separado el mensaje en 3 partes y la primera parte del mensaje es CAMARA)
-        String[] partes = mensaje.trim().split(";"); //Elimina espacios y separa el mensaje en varias partes a partir de ;
-        if (partes.length < 3 || !partes[0].equals("CAMARA")) return;
-        //Lee a partir del 3º dato (posición 2)
-        for (int i = 2; i < partes.length; i++) {
-            String[] dato = partes[i].split(":"); //Separa el tramo del numero de coches y lo guarda en dato 
-            setCoches(dato[0], Integer.parseInt(dato[1])); //Llama a setCoches y le dice que hay entre los cruces correspondientes los coches que han captado las camaras
+    //Método que procesa los mensajes de la cámara y los usa para actualizar la matriz de coches
+    public synchronized void actualizar(String mensaje) {
+        try { //Comprueba que los mensajes obtenidos por la cámara son correctos (al menos se ha separado el mensaje en 3 partes y la primera parte del mensaje es CAMARA)
+            String[] partes = mensaje.trim().split(";"); //Elimina espacios y separa el mensaje en varias partes a partir de ;
+            if (partes.length < 3 || !partes[0].equals("CAMARA")) return;
+            //Lee a partir del 3º dato (posición 2)
+            for (int i = 2; i < partes.length; i++) {
+                String[] dato = partes[i].split(":"); //Separa el tramo del numero de coches y lo guarda en dato
+                setCoches(dato[0], Integer.parseInt(dato[1])); //Llama a setCoches y le dice que hay entre los cruces correspondientes los coches que han captado las camaras
+            }
+        } catch (Exception e) { //Si el mensaje UDP es incorrecto, salta una excepción
+            System.out.println("Mensaje UDP invalido: " + mensaje);
         }
-    } catch (Exception e) { //Si el mensaje UDP es incorrecto, salta una excepción 
-        System.out.println("Mensaje UDP invalido: " + mensaje);
     }
-}
     //Método que actualiza el número de coches en el tramo origen-destino y recalcula el coste BPR de esa arista.
-     public synchronized void setCoches(String tramo, int n) {
+    public synchronized void setCoches(String tramo, int n) {
         int g = tramo.indexOf('-'); //Guarda el índice del guión que hay en los tramos separando origen de destino
         if (g <= 0 || g >= tramo.length() - 1) return; //Valida que el guion esté en medio del string
         Integer i = indice.get(tramo.substring(0, g)); //Extrae el origen (desde el principio hasta el guion) y obtiene su indice
@@ -144,28 +144,61 @@ public synchronized void actualizar(String mensaje) {
         if (i == null || j == null) return 0; //Comrpueba que origen existe y destino existe, sino devuleve 0
         return coches[i][j]; //Devuelve el número de coches en ese tramo
     }
-//Método que sirve para calcular el tiempo que se tarda en atravesar el arista que va de i a j, teniendo en cuenta los coches existentes en él
-//Para calcularlo se usa el modelo BPR y se guarda en la matriz tiempo
-private void recalcularTiempo(int i, int j) {
-    if (i == j) //Si el tramo es origen y desrtino el mismo nodo, el tiempo en llegar es 0 segundos
-    { 
-        tiempo[i][j] = 0.0;
-    } else if (validos[i][j] == 0) //Si la matriz validos indica que no hay camino de i a j (hay un 0 en validos[i][j]), el tiempo se asigna como infinito 
-    {
-        tiempo[i][j] = INF;
-    } else 
-    {
-        double ocup = (double) coches[i][j] / CAPACIDAD; //grado de ocupacion de la calle
-        tiempo[i][j] = TIEMPO_BASE * (1.0 + ALFA * Math.pow(ocup, BETA)); //Se calcula el tiempo usando la fórmula de la función BPR 
+    
+    //Método que elige qué calle de un cruce se pone en verde: la que tiene más coches + bonus de espera
+    //Recibe los tramos que entran al cruce y devuelve el elegido (null si no hay ningún coche esperando)
+    public synchronized String elegirVerde(String[] entrantes) {
+        String verde = null;
+        int maxPrioridad = 0;
+        for (String tramo : entrantes) {
+            int n = getCoches(tramo);
+            int prioridad = n + getEspera(tramo);
+            if (n > 0 && prioridad > maxPrioridad) { //En caso de empate se queda el primero
+                maxPrioridad = prioridad;
+                verde = tramo;
+            }
+        }
+        //La calle que se abre pierde su bonus; las que se quedan cerradas con coches suman 1 (equivale a un coche)
+        for (String tramo : entrantes) {
+            int g = tramo.indexOf('-');
+            int i = indice.get(tramo.substring(0, g));
+            int j = indice.get(tramo.substring(g + 1));
+            if (tramo.equals(verde)) espera[i][j] = 0;
+            else if (coches[i][j] > 0) espera[i][j]++;
+        }
+        return verde;
     }
-}
+    //Método que consulta el bonus de espera de un tramo, si el tramo no existe devuelve 0
+    public synchronized int getEspera(String tramo) {
+        int g = tramo.indexOf('-');
+        if (g <= 0 || g >= tramo.length() - 1) return 0;
+        Integer i = indice.get(tramo.substring(0, g));
+        Integer j = indice.get(tramo.substring(g + 1));
+        if (i == null || j == null) return 0;
+        return espera[i][j];
+    }
+    //Método que sirve para calcular el tiempo que se tarda en atravesar el arista que va de i a j, teniendo en cuenta los coches existentes en él
+//Para calcularlo se usa el modelo BPR y se guarda en la matriz tiempo
+    private void recalcularTiempo(int i, int j) {
+        if (i == j) //Si el tramo es origen y desrtino el mismo nodo, el tiempo en llegar es 0 segundos
+        {
+            tiempo[i][j] = 0.0;
+        } else if (validos[i][j] == 0) //Si la matriz validos indica que no hay camino de i a j (hay un 0 en validos[i][j]), el tiempo se asigna como infinito
+        {
+            tiempo[i][j] = INF;
+        } else
+        {
+            double ocup = (double) coches[i][j] / CAPACIDAD; //grado de ocupacion de la calle
+            tiempo[i][j] = TIEMPO_BASE * (1.0 + ALFA * Math.pow(ocup, BETA)); //Se calcula el tiempo usando la fórmula de la función BPR
+        }
+    }
     //Devuelve el nº de caminos de longitud k dados el origen y el destino
     public long numeroCaminos(String origen, String destino, int k) {
-    Integer s = indice.get(origen); //Obtiene el índice donde está el origen
-    Integer t = indice.get(destino); //Obtiene el índice donde está el destino
-    if (s == null || t == null || k < 0) return 0L; //Si origen o destino no existen o k es negativo, devuelve 0
-    return MatrizUtil.potenciaCaminos(validos, k)[s][t]; //Devuelve el resultado de llamar al método que calcula la potencia k de la matriz 
-}
+        Integer s = indice.get(origen); //Obtiene el índice donde está el origen
+        Integer t = indice.get(destino); //Obtiene el índice donde está el destino
+        if (s == null || t == null || k < 0) return 0L; //Si origen o destino no existen o k es negativo, devuelve 0
+        return MatrizUtil.potenciaCaminos(validos, k)[s][t]; //Devuelve el resultado de llamar al método que calcula la potencia k de la matriz
+    }
     //Método que calcula el camino más rápido entre dos cruces elevando la matriz de pesos a W^(n-1) en el semianillo (min,+) y reconstruye el camino con la matriz de saltos siguiente
     public synchronized Ruta rutaMasRapida(String origen, String destino, Set<String> atascados) {
         Integer s = indice.get(origen); //Obtiene el índice donde está el origen
@@ -186,7 +219,7 @@ private void recalcularTiempo(int i, int j) {
                 //Si no hay atascos ya (atascados != null)
                 //Si en atascados aparece el nombre de ese tramo atascados.contains(nombres[j])
                 {
-                    
+
                     w[i][j] += PENALIZACION_ATASCO;
                 }
             }
