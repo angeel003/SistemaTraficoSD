@@ -62,18 +62,27 @@ public class MatrizUtil {
     public static double[][] potenciaMinPlusConCamino(double[][] w, int k, int[][] siguiente) {
         int n = w.length; // n es el número de nodos del grafo 
         double[][] r = new double[n][n]; //Creamos la matriz resultado que acumula los costes mínimos 
+        for (int=0; i<n; i++){
             for (int j = 0; j < n; j++) {
                 if (i == j)
                 {
                     r[i][j] = 0.0;
                     siguiente[i][j] = i;
-                          } else {
+                }
+                else 
+                {
                     r[i][j] = w[i][j];
-                    siguiente[i][j] = (w[i][j] < INF) ? j : -1;
+                    if (w[i][j] < INF)
+                    {
+                        siguiente[i][j] = j;
+                    }
+                    else
+                    {
+                        siguiente[i][j] = -1;
+                    }
                 }
             }
-        //La matriz r tiene 0's en la diagonal, infinito en el resto (moverse de un nodo al mismo tiene coste 0 pero moverse de un nodo a uno distinito sin aristas no es posible (asignamos infinito)
-          
+        //La matriz r tiene 0's en la diagonal, infinito en el resto (moverse de un nodo al mismo tiene coste 0 pero moverse de un nodo a uno distinito sin aristas no es posible (asignamos infinito)  
         }
         //En cada paso multiplica r por w una vez siguiendo el producto (min,+), llegando a W^k
         for (int paso = 1; paso < k; paso++) {
@@ -82,7 +91,7 @@ public class MatrizUtil {
 
             for (int i = 0; i < n; i++) {
                 for (int j = 0; j < n; j++) {
-                     // Empezamos conservando el mejor valor CONOCIDO para (i,j).
+                    // Empezamos conservando el mejor valor CONOCIDO para (i,j).
                     // Si ningún intermedio l lo mejora, el valor se mantiene.
                     double min = r[i][j];
                     int mejorSalto = siguiente[i][j];
