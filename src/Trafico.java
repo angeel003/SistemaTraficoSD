@@ -72,7 +72,7 @@ public class Trafico {
         validos = new int[cruces][cruces];
         coches  = new int[cruces][cruces];
         tiempo  = new double[cruces][cruces];
-        espera  = new double[cruces][cruces];
+        espera  = new int[cruces][cruces];
     //Rellenamos la matriz validos
         for (String[] grupo : tramosCiudad){
             for (String t : grupo) {
