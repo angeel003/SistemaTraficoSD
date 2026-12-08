@@ -1,0 +1,104 @@
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage[spanish, provide=*]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage{enumerate}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{float}
+\usepackage[a4paper]{geometry}
+\setlength{\textwidth}{165mm}
+\setlength{\textheight}{235mm}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    citecolor=blue,
+    pdfborder={0 0 0}
+}
+
+\begin{document}
+
+% ==============================================================================
+% BLOQUE 1: PARA PEGAR EN EL DOCUMENTO GRUPAL DENTRO DE \section{Marco Teórico},
+% JUSTO DESPUES DE \subsection{Ruta más rápida} (antes de \clearpage)
+% ==============================================================================
+\section{Marco Teórico}
+
+\subsection{Concurrencia, sincronización y comunicación mediante UDP}
+
+Para que el modelo matemático anterior funcione sobre un entorno dinámico en tiempo real, el sistema necesita recoger de forma continua el número de vehículos $q_{ij}$ en cada tramo de la ciudad sin bloquear el avance de la simulación. Esto requiere combinar técnicas de programación concurrente, sincronización en memoria compartida y comunicación en red mediante el protocolo UDP.
+
+\medskip
+\textbf{Definición:} Un \textit{hilo de ejecución} (\textit{thread}) es la unidad mínima de procesamiento que puede planificar un sistema operativo dentro de un mismo proceso. Varios hilos pertenecientes al mismo proceso comparten el espacio de direcciones en memoria, pero mantienen su propia pila de ejecución y contador de programa, permitiendo ejecutar tareas de forma concurrente.
+\smallskip
+
+En el sistema de gestión de tráfico, cada intersección dispone de una cámara que actúa de manera autónoma e independiente del resto de cruces. Modelar cada sensor como un hilo propio evita que la lectura o el envío de datos de un cruce bloquee a los demás y refleja el comportamiento asíncrono de sensores urbanos reales.
+
+\medskip
+\textbf{Definición:} Una \textit{condición de carrera} (\textit{race condition}) se produce cuando dos o más hilos acceden de forma concurrente a un mismo recurso compartido, al menos uno de ellos lo modifica, y el resultado final depende del orden no determinista en que el planificador intercale sus instrucciones. Una \textit{sección crítica} es el fragmento de código que accede a dicho recurso y que debe ejecutarse bajo \textit{exclusión mutua}, garantizando que como máximo un hilo permanezca dentro de ella en cada instante.
+\smallskip
+
+En nuestro caso, las cámaras leen periódicamente la colección compartida de vehículos mientras el hilo de simulación modifica su posición y orden de paso. Para evitar lecturas inconsistentes o excepciones por modificación concurrente (\texttt{ConcurrentModificationException}), el acceso a la lista compartida se protege mediante monitores de exclusión mutua (\texttt{synchronized}), asegurando que cada conteo corresponda a una instantánea coherente del tráfico. Complementariamente, el uso del modificador \texttt{volatile} en las banderas de estado garantiza la \textit{visibilidad de memoria} entre hilos: cuando el hilo principal solicita detener el sistema, el cambio se refleja inmediatamente en memoria principal para todos los hilos sensores, permitiendo una terminación ordenada y el cierre seguro de los recursos de red.
+
+\medskip
+\textbf{Definición:} El protocolo \textbf{UDP} (\textit{User Datagram Protocol}, definido en el RFC~768) es un protocolo de la capa de transporte no orientado a conexión que transmite unidades independientes de información denominadas \textit{datagramas}. A diferencia de TCP, no realiza establecimiento previo de sesión (\textit{handshake}), no garantiza el orden de entrega ni efectúa retransmisiones automáticas ante pérdidas.
+\smallskip
+
+La elección de UDP frente a TCP para la transmisión de telemetría desde las cámaras hasta el receptor se fundamenta en tres propiedades del tráfico en tiempo real:
+\begin{itemize}
+    \item \textbf{Baja latencia y menor sobrecarga:} al prescindir de conexiones persistentes y paquetes de confirmación (\textit{ACK}), el envío de cada lectura requiere un único datagrama ligero, adecuado para múltiples sensores emitiendo de forma periódica.
+    \item \textbf{Idempotencia y obsolescencia de las mediciones:} cada cámara envía periódicamente el estado completo de sus tramos entrantes, de modo que cada paquete sustituye al anterior. Ante una pérdida puntual en la red, retransmitir un dato antiguo (como haría TCP) introduciría información desactualizada; es preferible procesar la siguiente lectura reciente.
+    \item \textbf{Desacoplamiento mediante protocolo de aplicación ligero:} los datos viajan en texto plano con formato delimitado (\texttt{CAMARA;<cruce>;<tramo1>:<n1>;...}) dirigido a una dirección y puerto configurables, desacoplando los nodos emisores del receptor y permitiendo su despliegue tanto en local como en máquinas distintas.
+\end{itemize}
+
+\medskip
+En el código, esta parte se implementa en las clases \texttt{CamaraCruce} y \texttt{LanzadorCamaras}. \texttt{LanzadorCamaras} define la configuración de red (\texttt{HOST\_SERVIDOR}, \texttt{PUERTO\_UDP = 5000}) y la topología de tramos entrantes por cruce (\texttt{TRAMOS\_CIUDAD}), arranca el hilo de simulación y lanza un hilo \texttt{CamaraCruce} por cada intersección (\texttt{C1}--\texttt{C6}). Cada cámara cuenta cada $1500\text{ ms}$ los vehículos de sus tramos dentro de un bloque \texttt{synchronized (coches)} y envía el paquete por \texttt{DatagramSocket} hacia \texttt{ReceptorUDP}, que alimenta directamente el valor dinámico $q_{ij}$ utilizado en la función BPR y en la gestión de semáforos.
+
+% ==============================================================================
+% BLOQUE 2: SERVLET Y VISUALIZACION WEB EN TOMCAT 9
+% ==============================================================================
+\subsection{Visualización web con Servlets en Tomcat}
+
+Además de la salida por consola, resulta útil disponer de una interfaz gráfica accesible desde el navegador para observar en tiempo real la evolución de los cruces, los semáforos y la posición de los vehículos. Para resolverlo sin acoplar la interfaz a la lógica de simulación, se sigue una arquitectura cliente-servidor sobre HTTP apoyada en \textit{Servlets} de Java.
+
+\medskip
+\textbf{Definición:} Un \textit{Servlet} es una clase Java que se ejecuta dentro de un contenedor web (en nuestro caso, \textit{Apache Tomcat~9}) y extiende \texttt{HttpServlet} para atender peticiones HTTP. Su funcionamiento se rige por un ciclo de vida controlado por el servidor: inicialización única al desplegarse (\texttt{init}), atención de peticiones web (\texttt{doGet} y \texttt{doPost}) y liberación de recursos al detenerse (\texttt{destroy}).
+\smallskip
+
+Siguiendo el esquema trabajado en las prácticas de clase, la comunicación entre el navegador y el servidor separa la consulta del estado de las acciones del usuario:
+\begin{itemize}
+    \item \textbf{Peticiones \texttt{GET}:} al abrir el panel se devuelve la página HTML con el mapa vectorial (SVG) y la tabla de tramos. A continuación, el navegador realiza consultas periódicas (\texttt{GET} con un parámetro de estado) que devuelven los datos actualizados en formato JSON para mover los vehículos suavemente y actualizar semáforos y conteos UDP sin recargar toda la página.
+    \item \textbf{Peticiones \texttt{POST}:} los formularios de control (cambiar entre modo automático y manual, variar la velocidad de turno, pausar, lanzar coches desde una entrada o atascar un cruce) envían peticiones \texttt{POST} al servidor, que aplica el cambio sobre la simulación y redirige de nuevo a la vista principal.
+\end{itemize}
+
+\medskip
+En el proyecto, esta capa se implementa en la clase \texttt{TraficoServlet}, desplegada en Apache Tomcat~9. En su método \texttt{init} arranca la propia simulación (\texttt{SimulacionTrafico}), los seis hilos de cámaras UDP (\texttt{CamaraCruce}) definidos en \texttt{LanzadorCamaras} y un hilo auxiliar que interpola el avance continuo de los coches hasta cada cruce, sirviendo todo el estado al navegador sin modificar la lógica interna del resto de módulos.
+
+\clearpage
+
+% ==============================================================================
+% BLOQUE 3: REFERENCIAS PARA AÑADIR AL FINAL DE \section{Bibliografía}
+% ==============================================================================
+\section{Bibliografía}
+
+\noindent Documentación oficial de Java sobre concurrencia y sincronización:\\
+\url{https://docs.oracle.com/javase/tutorial/essential/concurrency/sync.html}
+
+\medskip
+\noindent Documentación oficial de Java sobre datagramas UDP:\\
+\url{https://docs.oracle.com/javase/tutorial/networking/datagrams/index.html}
+
+\medskip
+\noindent Apuntes y material de clase de la asignatura \textit{Sistemas Distribuidos} (Universidad de Valladolid, curso 2026--2027).
+
+% ==============================================================================
+% NOTA PARA \section{Acerca del uso de la IA} (en el documento grupal):
+% Recordar indicar que la IA ha ayudado bastante en el desarrollo de
+% TraficoServlet.java (representación gráfica en SVG del mapa y actualización
+% dinámica en tiempo real del panel web en Tomcat 9), partiendo de la base de
+% Servlets vista en clase.
+% ==============================================================================
+
+\end{document}
