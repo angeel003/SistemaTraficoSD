@@ -25,7 +25,7 @@ public class SimulacionTrafico {
             for (int i = 0; i < NUM_COCHES; i++) coches.add(crearCoche()); //Creamos tantos coches como hayamos definido previamente, en este caso 30
             actualizarEstadoDirecto(); //Actualizamos el estado del tráfico
         }
-        if (USAR_UDP) 
+        if (USAR_UDP) {
             //Creamos un hilo nuevo que ejecuta la clase receptorUDP
             Thread hilo = new Thread(new ReceptorUDP(trafico, LanzadorCamaras.PUERTO_UDP));
             hilo.setDaemon(true); //Definimos el hilo como Daemon, es decir, ccuando el main termina el hilo muere automáticamente
@@ -105,7 +105,7 @@ public class SimulacionTrafico {
                     //Avanza el coche al siguiente tramo
                     c.setTramoActual(sig);
                 }
-                Si 'actual' no está en el mapa: put(actual, 1).
+                //Si 'actual' no está en el mapa: put(actual, 1).
                 //Registramos el movimiento, contando cuántos coches han cruzado cada tramo en este tick
                 cruzados.merge(actual, 1, Integer::sum);
                 //Guardamos el coche movido para reordenar la lista al final
