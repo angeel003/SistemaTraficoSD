@@ -33,3 +33,11 @@ Clases incluidas en `src/`:
 
 3. **Mapa de tramos (`TRAMOS_CIUDAD` en `LanzadorCamaras.java`):**
    - Cruces `C1..C6` (`C5` tiene 3 entradas; el resto 2) y accesos exteriores numerados `Ext1..Ext5`. Si cambiamos cruces o calles solo hay que editar ese array.
+
+### Panel web con Servlet en Tomcat 9 (carpeta `web/`)
+
+Se ha añadido aparte en `web/` (fuera de `src/` para que `javac src\*.java` siga compilando sin necesidad de `servlet-api.jar`):
+- `web/src/TraficoServlet.java`: servlet `HttpServlet` que reutiliza directamente `SimulacionTrafico`, `CamaraCruce` y `LanzadorCamaras` para mostrar el mapa en tiempo real, semáforos y controles en el navegador.
+- `web/WEB-INF/web.xml`: mapea `TraficoServlet` en `/panel`.
+- `web/compilar_y_desplegar.bat`, `web/INICIAR_TOMCAT.bat` y `web/DETENER_TOMCAT.bat`: scripts para compilar (con Java 9+), desplegar en Tomcat 9 (`CATALINA_HOME` o `..\..\Herramientas\tomcat9`) y abrir `http://localhost:8080/TraficoSD/panel`.
+- **Nota:** requiere Java 9+ y no tener `LanzadorCamaras` ejecutándose por consola al mismo tiempo (ambos usan el puerto UDP `5000`).
