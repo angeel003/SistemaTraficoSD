@@ -14,7 +14,7 @@ public class Ruta {
         this.tramos = tramos;
         this.coste = coste;
     }
-    //Devuelve un String con el nombre del sigueinte tramo, o null si la lista es vacia
+    //Devuelve un String con el nombre del siguiente tramo, o null si la lista es vacia
     public String siguienteTramo() {
         if (tramos.isEmpty())
             {
