@@ -94,11 +94,17 @@ En el proyecto, esta capa se implementa en la clase \texttt{TraficoServlet}, des
 \noindent Apuntes y material de clase de la asignatura \textit{Sistemas Distribuidos} (Universidad de Valladolid, curso 2026--2027).
 
 % ==============================================================================
-% NOTA PARA \section{Acerca del uso de la IA} (en el documento grupal):
-% Recordar indicar que la IA ha ayudado bastante en el desarrollo de
-% TraficoServlet.java (representación gráfica en SVG del mapa y actualización
-% dinámica en tiempo real del panel web en Tomcat 9), partiendo de la base de
-% Servlets vista en clase.
+% BLOQUE 4: PARA PEGAR DENTRO DE \section{Acerca del uso de la IA}
 % ==============================================================================
+\section{Acerca del uso de la IA}
+
+Se han utilizado Claude y Gemini como apoyo puntual en la parte de cámaras, comunicación UDP y panel web. El diseño y el código principal de las cámaras se desarrollaron previamente; la IA se usó para consultar dudas y revisar, y todo se comprobó ejecutando el programa.
+
+\begin{itemize}
+    \item \textbf{Concurrencia en Java} (Claude y Gemini): dudas sobre el uso de \texttt{synchronized} sobre la lista compartida de coches y de \texttt{volatile} en las banderas de parada de los hilos. Se revisó que el conteo de las cámaras no entrara en conflicto con el movimiento de los coches.
+    \item \textbf{Integración con el resto de clases} (Claude y Gemini): revisión de que \texttt{CamaraCruce} y \texttt{LanzadorCamaras} encajaban con \texttt{SimulacionTrafico}, \texttt{Trafico} y \texttt{ReceptorUDP}: formato del mensaje UDP, nombres de métodos y puerto.
+    \item \textbf{Panel web} (Claude y Gemini): se utilizó la IA para elaborar una interfaz gráfica en el servlet que permitiera visualizar la simulación y probar distintos escenarios: mapa de calles y semáforos, movimiento de los coches, modo automático o manual, cambio de velocidad, lanzamiento de vehículos desde una entrada y bloqueo de cruces. La estructura del servlet (\texttt{init}, \texttt{doGet}, \texttt{doPost}) ya se conocía de las prácticas de clase, por lo que la ayuda se centró en la parte gráfica (HTML, SVG y JavaScript). El resultado se probó en Tomcat~9 y se corrigieron los saltos de los coches en el mapa.
+    \item \textbf{Scripts de Tomcat} (Claude y Gemini): para facilitar que el servlet funcione en distintos equipos y simplificar su prueba, en lugar de lanzar cada clase y comando por consola se elaboraron con ayuda de la IA unos archivos \texttt{.bat} que compilan, despliegan y arrancan Tomcat con un solo clic, y otro que lo detiene. Se probaron en local.
+\end{itemize}
 
 \end{document}
