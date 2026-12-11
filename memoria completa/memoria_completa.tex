@@ -243,6 +243,10 @@ Siguiendo el esquema trabajado en las prácticas de clase, la comunicación entr
 En el proyecto, esta capa se implementa en la clase \texttt{TraficoServlet}, desplegada en Apache Tomcat~9. En su método \texttt{init} arranca la propia simulación (\texttt{SimulacionTrafico}), los seis hilos de cámaras UDP (\texttt{CamaraCruce}) definidos en \texttt{LanzadorCamaras} y un hilo auxiliar que interpola el avance continuo de los coches hasta cada cruce, sirviendo todo el estado al navegador sin modificar la lógica interna del resto de módulos.
 \clearpage
 \section{Código en JAVA}
+\noindent El código fuente completo del proyecto (clases de \texttt{src/}, panel web en \texttt{web/}, lanzador directo \texttt{INICIAR\_WEB.bat} y \texttt{README.md}) está disponible en el repositorio de GitHub:\\
+\url{https://github.com/angeel003/SistemaTraficoSD}
+
+\medskip
 \subsection{Clase Coche}
 \begin{lstlisting}[style=javaStyle]
 //Clase que representa los diferentes coches que interactúan en el los cruces y tramos
@@ -1120,6 +1124,7 @@ En esta sección se documentan las pruebas realizadas sobre las clases Java del 
     \item \textbf{Servidor web:} el panel de \texttt{web/} requiere \textbf{Apache Tomcat~9} (no Tomcat~10/11), ya que \texttt{TraficoServlet} utiliza la API \texttt{javax.servlet.*} (Servlet~4.0).
     \item \textbf{Portabilidad de scripts:} los archivos \texttt{.bat} de \texttt{web/} detectan automáticamente \texttt{CATALINA\_HOME} (o \texttt{..\symbol{92}..\symbol{92}Herramientas\symbol{92}tomcat9}) y el JDK del sistema en Windows. En Linux/Mac puede compilarse y desplegarse manualmente en \texttt{webapps/TraficoSD} siguiendo las instrucciones del \texttt{README.md}.
     \item \textbf{Puertos libres:} deben estar libres el puerto \texttt{5000} (UDP) y el \texttt{8080} (HTTP). No debe ejecutarse \texttt{LanzadorCamaras} por consola al mismo tiempo que Tomcat~9, ya que ambos escuchan en el puerto UDP \texttt{5000}.
+    \item \textbf{Repositorio del proyecto:} el código completo, el lanzador directo \texttt{INICIAR\_\allowbreak WEB.bat} y las instrucciones están disponibles en \url{https://github.com/angeel003/SistemaTraficoSD}.
 \end{itemize}}}
 \medskip
 
@@ -1241,7 +1246,7 @@ Para observar gráficamente el funcionamiento de las clases de \texttt{src/} sin
 \subsubsection{Prueba W1: Arranque en Tomcat 9 y modo automático (\texttt{init} y \texttt{doGet})}
 \label{prueba:w1}
 
-\textbf{Pasos y verificación:} al ejecutar \texttt{web\symbol{92}\allowbreak INICIAR\_TOMCAT.bat}, el script compila \texttt{src/*.java} junto con \texttt{TraficoServlet.java} y abre el navegador. En \texttt{init()}, el servlet arranca 12 vehículos en modo automático (\texttt{DENSIDAD\_AUTO = 12}), los hilos de turno/interpolación visual y las 6 cámaras UDP en \texttt{localhost:5000}. Como se observa en la Figura~\ref{fig:w1-auto}, el mapa muestra los 6 cruces, las placas UDP, los semáforos y los vehículos circulando hacia su destino (\texttt{2..6}) junto con la tabla en vivo (\texttt{Reales}, \texttt{UDP}, \texttt{Bonus} y \texttt{Semaforo}).
+\textbf{Pasos y verificación:} al ejecutar \texttt{INICIAR\_\allowbreak WEB.bat} desde la raíz del repositorio (o \texttt{web\symbol{92}\allowbreak INICIAR\_\allowbreak TOMCAT.bat}), el script compila \texttt{src/*.java} junto con \texttt{TraficoServlet.java} y abre el navegador. En \texttt{init()}, el servlet arranca 12 vehículos en modo automático (\texttt{DENSIDAD\_AUTO = 12}), los hilos de turno/interpolación visual y las 6 cámaras UDP en \texttt{localhost:5000}. Como se observa en la Figura~\ref{fig:w1-auto}, el mapa muestra los 6 cruces, las placas UDP, los semáforos y los vehículos circulando hacia su destino (\texttt{2..6}) junto con la tabla en vivo (\texttt{Reales}, \texttt{UDP}, \texttt{Bonus} y \texttt{Semaforo}).
 
 \begin{figure}[H]
     \centering
