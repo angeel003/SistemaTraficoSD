@@ -4,8 +4,9 @@ Trabajo en grupo de Sistemas Distribuidos.
 
 Simulación de un sistema de gestión de tráfico urbano en Java que combina sensores concurrentes por cruce, comunicación mediante datagramas UDP, cálculo de rutas óptimas con álgebra de matrices en el semianillo `(min, +)` y la función BPR, semáforos adaptativos por ocupación y un panel web en Tomcat 9.
 
-## Memoria
+## Repositorio y memoria
 
+- Repositorio en GitHub: https://github.com/angeel003/SistemaTraficoSD
 - Proyecto en Overleaf: https://www.overleaf.com/project/6b1142beac782539e2b6c717
 
 ---
@@ -31,8 +32,11 @@ SistemaTraficoSD/
 │   ├── INICIAR_TOMCAT.bat
 │   └── DETENER_TOMCAT.bat
 ├── memoria completa/
-│   ├── memoria_completa.tex    # Memoria completa en LaTeX (con Pruebas de ejecución)
+│   ├── main.tex                # Memoria completa en LaTeX (con Pruebas de ejecución)
+│   ├── Portada.jpg             # Portada y figuras del marco teórico (Grafo_ejemplo.png, grafica1.png)
 │   └── captura_*.png           # Capturas de ejecución en consola y panel web
+├── presentacion/
+│   └── Grabación 2026-12-11 172456.mp4 # Vídeo de demostración del sistema
 └── INICIAR_WEB.bat             # Acceso directo en raíz para iniciar Tomcat 9 y abrir el panel
 ```
 
