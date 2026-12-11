@@ -30,9 +30,10 @@ SistemaTraficoSD/
 │   ├── compilar_y_desplegar.bat
 │   ├── INICIAR_TOMCAT.bat
 │   └── DETENER_TOMCAT.bat
-└── memoria completa/
-    ├── memoria_completa.tex    # Memoria completa en LaTeX (con Pruebas de ejecución)
-    └── captura_*.png           # Capturas de ejecución en consola y panel web
+├── memoria completa/
+│   ├── memoria_completa.tex    # Memoria completa en LaTeX (con Pruebas de ejecución)
+│   └── captura_*.png           # Capturas de ejecución en consola y panel web
+└── INICIAR_WEB.bat             # Acceso directo en raíz para iniciar Tomcat 9 y abrir el panel
 ```
 
 ---
@@ -112,7 +113,7 @@ java -cp bin PruebaRutas
 ```
 
 ### Ejecución del panel web (Tomcat 9)
-1. En Windows, ejecuta `web\INICIAR_TOMCAT.bat` (compila, despliega en Tomcat 9 y abre el navegador).
+1. En Windows, ejecuta **`INICIAR_WEB.bat`** en la raíz del proyecto (o `web\INICIAR_TOMCAT.bat`): compila, despliega en Tomcat 9 y abre el navegador automáticamente.
 2. Accede a `http://localhost:8080/TraficoSD/panel`.
 3. Al finalizar, ejecuta `web\DETENER_TOMCAT.bat` para detener el servidor y liberar los puertos `8080` y `5000`.
 
