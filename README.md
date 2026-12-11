@@ -24,12 +24,15 @@ SistemaTraficoSD/
 │   ├── Coche.java              # Vehículo con tramo actual y cruce destino
 │   ├── SimulacionTrafico.java  # Simulación de 30 vehículos, semáforos y atascos
 │   └── PruebaRutas.java        # Pruebas independientes de M^k, BPR y rutas mínimas
-└── web/
-    ├── src/TraficoServlet.java # Panel web visual con mapa SVG y controles (Tomcat 9)
-    ├── WEB-INF/web.xml         # Descriptor Servlet 4.0 (/panel)
-    ├── compilar_y_desplegar.bat
-    ├── INICIAR_TOMCAT.bat
-    └── DETENER_TOMCAT.bat
+├── web/
+│   ├── src/TraficoServlet.java # Panel web visual con mapa SVG y controles (Tomcat 9)
+│   ├── WEB-INF/web.xml         # Descriptor Servlet 4.0 (/panel)
+│   ├── compilar_y_desplegar.bat
+│   ├── INICIAR_TOMCAT.bat
+│   └── DETENER_TOMCAT.bat
+└── memoria completa/
+    ├── memoria_completa.tex    # Memoria completa en LaTeX (con Pruebas de ejecución)
+    └── captura_*.png           # Capturas de ejecución en consola y panel web
 ```
 
 ---
@@ -86,8 +89,11 @@ El grafo dirigido cuenta con **6 cruces** (`C1`–`C6`) y **5 accesos exteriores
 
 ## Requisitos y ejecución
 
-- **Java 9 o superior** (requerido por el uso de `List.of` y `Set.of` en `Trafico.java` y `PruebaRutas.java`).
-- **Apache Tomcat 9** *(solo para el panel web en `web/`)*: utiliza `%CATALINA_HOME%` o, en su defecto, `..\..\Herramientas\tomcat9`.
+> **IMPORTANTE — Requisitos para ejecutar sin problemas:**
+> - **Java 9 o superior** (JDK 11, 17, 21, 27...): **no compila en Java 8** por el uso de `List.of` y `Set.of` en `Trafico.java` y `PruebaRutas.java`.
+> - **Apache Tomcat 9** *(no Tomcat 10/11)* para el panel web: `TraficoServlet.java` utiliza la API `javax.servlet.*` (Servlet 4.0; a partir de Tomcat 10 cambió a `jakarta.servlet.*`).
+> - **Scripts `.bat` en Windows y alternativa manual (Linux/Mac):** los `.bat` de `web/` detectan automáticamente `%CATALINA_HOME%` (o `..\..\Herramientas\tomcat9`) y el JDK instalado en el sistema. En Linux/Mac o si se prefiere despliegue manual, se compila con `servlet-api.jar` y se copia `web/WEB-INF/web.xml` al directorio `TraficoSD/WEB-INF/` de Tomcat 9.
+> - **Puertos libres (`5000` UDP y `8080` HTTP):** no ejecutes `LanzadorCamaras` por consola al mismo tiempo que Tomcat 9, ya que ambos escuchan en el puerto UDP `5000`.
 
 ### Ejecución por consola
 ```powershell
@@ -106,8 +112,14 @@ java -cp bin PruebaRutas
 ```
 
 ### Ejecución del panel web (Tomcat 9)
-> **Nota:** no ejecutes `LanzadorCamaras` por consola al mismo tiempo, ya que ambos usan el puerto UDP `5000`.
-
-1. Ejecuta `web\INICIAR_TOMCAT.bat` (compila, despliega en Tomcat 9 y abre el navegador).
+1. En Windows, ejecuta `web\INICIAR_TOMCAT.bat` (compila, despliega en Tomcat 9 y abre el navegador).
 2. Accede a `http://localhost:8080/TraficoSD/panel`.
 3. Al finalizar, ejecuta `web\DETENER_TOMCAT.bat` para detener el servidor y liberar los puertos `8080` y `5000`.
+
+Despliegue manual en Linux/Mac (o sin usar `.bat`):
+```bash
+mkdir -p "$CATALINA_HOME/webapps/TraficoSD/WEB-INF/classes"
+cp web/WEB-INF/web.xml "$CATALINA_HOME/webapps/TraficoSD/WEB-INF/web.xml"
+javac -encoding UTF-8 -cp "$CATALINA_HOME/lib/servlet-api.jar" -d "$CATALINA_HOME/webapps/TraficoSD/WEB-INF/classes" src/*.java web/src/TraficoServlet.java
+"$CATALINA_HOME/bin/startup.sh"
+```

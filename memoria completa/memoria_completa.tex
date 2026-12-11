@@ -1,0 +1,1347 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage[spanish]{babel}
+\usepackage{inputenc}
+\usepackage{enumerate}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{float}
+\usepackage[a4paper, textwidth=165mm, textheight=235mm]{geometry}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,      % color de los enlaces URL
+    citecolor=blue,
+    pdfborder={0 0 0}   % sin recuadro alrededor
+}
+
+\usepackage{xcolor}
+\usepackage{listings}
+
+\lstdefinestyle{javaStyle}{
+    language=Java,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue}\bfseries,
+    commentstyle=\color{green!50!black}\itshape,
+    stringstyle=\color{red!70!black},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    frame=single,
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    extendedchars=true,
+    inputencoding=utf8,
+    literate=
+        {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+        {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+        {ñ}{{\~n}}1 {Ñ}{{\~N}}1
+        {ü}{{\"u}}1 {Ü}{{\"U}}1
+        {¿}{{?`}}1 {¡}{{!`}}1
+}
+
+\emergencystretch=3em
+\def\UrlBreaks{\do\/\do-\do_\do.\do=\do?\do&}
+
+\begin{document}
+\begin{titlepage}
+\centering
+{\scshape\LARGE Sistemas Distribuidos\par}
+\vspace{2cm}
+{\Huge \textbf{Sistema distribuido de gestión del tráfico urbano}\par}
+\vfill
+\includegraphics[width=15cm]{Portada.jpg}
+\vfill
+{\Large Autores:\\Hernández Vaquero, Ángel\\ Pesquera Porras, Natalia Ludan \\ Marchena García, Alejandro\\}  
+\vspace{1cm}
+
+\Large{Profesor de laboratorio:\\ Sebastían Martín, Luis Ignacio\\}
+\vfill
+{\Large \today \par}
+\end{titlepage}
+
+\newpage
+\tableofcontents
+\newpage
+ 
+\section{Marco Teórico}
+ En este capítulo se explicará la teoría necesaria para la ejecución del sistema de control de tráfico.
+ \subsection{Grafos Dirigidos}
+  \textbf{Definición:} Un grafo es un par de conjuntos $G=(V,E)$, dónde $\forall x \in E, x=\{a,b\}$ $|$ $a\in V, b \in V$. 
+  \smallskip
+
+  Cada elemento de $V$ es un vértice del grafo. Es decir, uno de los "puntos" de una representación gráfica de grafos. Cada elemento de $E$ representa una arista del grafo. Esto es, $x=\{a,b\}$ simboliza un camino que permite viajar desde $a \in V$ hasta $b \in V$. A lo largo de esta práctica, puesto que la cantidad de calles que se pueden controlar son finitas, se trabajará solo con grafos finitos, es decir, $|V|<\infty$. De esta forma, podemos considerar sin pérdida de la generalidad, que $V=\{1, 2, ..., n\}$, por supuesto, con $n=|V|$.
+  \smallskip
+
+  \textbf{Definición:} Un grafo es no dirigido si $ \{a,b\} \in E \Rightarrow \{b,a\} \in E$. Un grafo es dirigido en el caso contrario. 
+  \smallskip
+
+  A lo largo de esta práctica, se utilizarán grafos dirigidos para representar las carreteras y los cruces en los que sucederá el tráfico urbano. Además, se supondrá que entre dos cruces solo puede haber una calle en cada sentido.
+  \smallskip
+
+  \textbf{Definición:} Sea $G=(V,E)$ una grafo dirigido finito. Un camino en el grafo es una sucesión ordenada de vértices y aristas $v_1,e_1,v_2,e_2,...v_n,e_n,v_{n+1}$, dónde $v_i \in V$ $\forall i \in {1,...,n+1}$, $e_i \in E$ $\forall i \in {1,...,n}$, y $e_i=\{v_i, v_{i+1}\}$. Se dice que este camino es de longitud $n$, porque contiene $n$ aristas.
+  \smallskip
+
+  Un camino representa el traslado desde un vértice, $v_1$, hasta otro, $v_2$, por una arista que lo permite, y de $v_2$ a $v_3$ por una arista que lo permite, así sucesivamente, hasta llegar a $v_{n+1}$. Debido a la definición de camino, podemos hablar de él refiriéndonos solo a los vértices por los que pasa, o a las aristas que recorre, puesto que no se pierde información.
+
+\textbf{Definición:} Sea $G=(V,E)$ un grafo finito, y $n=|V|$ Definimos la matriz de adyacencia, $M\in \mathcal{M}_{n\cdot n}$, elemento a elemento, de la siguiente forma:
+  \smallskip
+\begin{equation}
+    m_{i,j}=\begin{cases}
+    1, \text{ si } \{i,j\} \in E\\
+            0, \text{ si } \{i,j\} \notin E
+    \end{cases}
+\end{equation}
+
+\smallskip
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.5\linewidth]{Grafo_ejemplo.png}
+    \caption{Ejemplo de un grafo dirigido y su matriz de adyacencia}
+    \label{fig:placeholder}
+\end{figure}
+
+\smallskip
+
+\textbf{Proposición:} Sea $G=(V,E)$ un grafo dirigido, y sea $M$ su matriz de adyacencia. Cada elemento de $M^n$ $m^{[n]}_{i,j}$ es el número de caminos distintos desde $i$ hasta $j$ de longitud $n$.
+\smallskip
+
+\textbf{Demostración:} Esta demostración se puede hacer por inducción. Esto cierto para $n=1$ por la definición de matriz de adyacencia. 
+\smallskip
+Ahora, supongamos que es cierto para $n-1$. Entonces, para $n$, sabemos que $M^n=M^{n-1} \times M$. Con lo cuál, podemos hallar una expresión de $m^{[n]}_{i,j}$
+
+\begin{equation}
+    m^{[n]}_{i,j}=\sum_{k=1}^n m^{[n-1]}_{i,k} * m_{k,j}
+\end{equation}
+
+Vamos a analizar cada elemento de este sumatorio. Este es un producto de dos números. Por hipótesis de inducción, $m^{[n-1]}_{i,k}$ es el número de caminos de longitud $n$ que llevan desde $i$ hasta $k$, un vértice cualquiera del grafo. De la misma forma, $m_{k,j}$ es el número de caminos que llevan desde $k$ hasta $j$ de longitud 1, que en este caso es 0 o 1 (luego, los caminos previos si y solo si hay una arista que lleva desde $k$ hasta $j$). 
+\smallskip
+
+Sabemos que cada camino de longitud $n$ desde $i$ hasta $j$, tiene un último paso, que va desde una arista unida con $j$, podemos llamarla $k$, hasta $j$. Dos caminos son distintos si este último paso es distinto. Por tanto, podemos hallar todos los caminos desde $i$ hasta $j$ de longitud $n$ de la siguiente forma. Volvemos una arista hacia atrás: desde $j$ hasta una $k$, y vemos todos los caminos de longitud $n-1$ que llevan desde $i$ hasta $k$. Una vez calculado el número de caminos para todo vértice $k$, los sumamos. Esto coincide con la expresión de $ m^{[n]}_{i,j}$
+\subsection{Ruta más rápida}
+La proposición previa nos sirve para ver cómo, usando operaciones en el semianillo $(+,\times) $, la matriz de adyacencia nos da el número de caminos que existen entre nodos de una determinada longitud. 
+\newline Como el trabajo se centra también en identificar el tráfico de las calles y calcular la ruta más rápida usando esos datos, debemos estudiar también cómo minimizar el tiempo del trayecto.
+Para ello, nos basamos en la teoría de grafos dirigidos, solo que ahora cambiamos la matriz de adyacencia $M$ por una nueva matriz $W$ que almacena los pesos y usaremos en lugar del semianillo $(+,\times) $, el dado por $(min,+) $.
+\newline Lo primero es definir la matriz de pesos $W$, que será una matriz cuadrada de dimensión $|V|$. En ella, cada entrada indicará el tiempo en segundos de realizar el trayecto del nodo $i$ al nodo $j$.
+\begin{enumerate}
+    \item Como es evidente, si $i=j$, es decir, viajamos de un nodo a sí mismo, el tiempo que tardamos es 0. 
+    \item Si queremos viajar de un nodo a otro de forma que no existen aristas entre ellos, asignaremos el valor infinito.
+    \item Si entre el nodo $i$ y el $j$ existen aristas, usamos la función BPR para calcular la duración del trayecto. Estas son las siglas de Bureau of Public Roads, oficina de carreteras públicas de EE.UU. Se trata de una función de ingeniería de tráfico que modela el tiempo en recorrer una calle en función del número de coches presentes en ella.
+    \newline La fórmula es la siguiente: 
+    \[
+    t=t_0\cdot (1+\alpha \cdot(\frac{q}{C})^\beta) 
+    \]
+    donde 
+    \begin{itemize}
+        \item t es el tiempo en segundos estimado en atravesar el camino.
+        \item $t_0$ es el tiempo en atravesar la calle vacía, sin coches.
+        \item $q$ es el número de coches que hay actualmente en el tramo. Es dinámico y viene dado por las cámaras, pero se congela en una instantánea para el cálculo.
+        \item $C$ es el número de coches que pueden circular por la calle de forma cómoda, sin atascos. Es mayor que 0.
+        \item $\alpha, \beta$ son parámetros determinados.
+    \end{itemize}
+    Así, esta fórmula ayuda a representar de forma real el problema que ocurre en caso de atascos: un coche más cuando la carretera está casi al límite de su capacidad ralentiza mucho más el tráfico que cuando no hay casi coches en el tramo.
+    \begin{figure}[H]
+\centering
+\includegraphics[width=0.5\linewidth]{grafica1.png}
+\caption{Función BPR, en relación del tiempo con el flujo de coches}
+\end{figure}
+\end{enumerate}
+En resumen, la matriz quedaría definida así
+\[
+w_{ij} = 
+\begin{cases} 
+0 & \text{si } i = j, \\ 
+t_0 \cdot \left(1 + \alpha \left(\frac{q_{ij}}{C}\right)^\beta\right)  & \text{si } (i, j) \in E, \\ 
++\infty & \text{si } (i, j) \notin E.
+\end{cases}
+\]
+Y en nuestro caso hemos definido $t_0=10,\quad C=12, \quad \alpha=1, \quad \beta=2$
+\newline Definimos ahora el semianillo $(min, +)$ que determina las operaciones que haremos con $W$
+
+\medskip
+\textbf{Definición: }
+Sea \(S = (\mathbb{R}_{\ge 0} \cup \{+\infty\}, \oplus, \otimes)\) la estructura algebraica definida por:
+\begin{itemize}
+    \item \(\oplus = min\), con elemento neutro \(+\infty\) (pues \(min(x, +\infty) = x\) para todo \(x\)).
+    \item \(\otimes = +\), con elemento neutro \(0\) 
+\end{itemize}
+
+
+\medskip
+\textbf{Proposición: }
+Sea \(G = (V,E)\) un grafo dirigido finito con \(|V| = n\), y sea $W \in S$
+su matriz de pesos, definida anteriormente. Entonces, cada elemento \(w_{i,j}^{[k]}\) de la \(k\)-ésima potencia de \(W\) en el semianillo \((\min,+)\),
+\[
+W^{\otimes k} = \underbrace{W \otimes W \otimes \cdots \otimes W}_{k \text{ veces}},
+\]
+representa el coste mínimo para viajar del nodo \(i\) al nodo \(j\) usando a lo sumo \(k\) aristas.
+La demostración es análoga al caso anterior, solo cambiando el semianillo.
+
+\medskip
+\textbf{Corolario: }
+Sea \(G = (V,E)\) un grafo dirigido finito con \(|V| = n\), y sea \(W \in S^{n \times n}\) su matriz de pesos, con \(w_{i,j} \ge 0\) para todo \(i,j\). Entonces, la secuencia de potencias de \(W\) en el semianillo \((\min,+)\) converge a partir de la potencia \(|V|-1\):
+\[
+W^{\otimes(|V|-1)} = W^{\otimes|V|} = W^{\otimes(|V|+1)} = \cdots
+\]
+Es decir, la matriz \(W^{\otimes(|V|-1)}\) contiene ya todas las distancias mínimas globales entre cualquier par de nodos, y añadir más iteraciones no modifica el resultado.
+
+\medskip
+\textbf{Demostración:}
+Como todos los pesos de la matriz $W$ son positivos o 0, no hay ciclos de peso negativo, es decir, si tenemos un camino óptimo de $i$ a $j$, llamémoslo $\phi$. Si $\phi$ tuviera más de  $|V|-1$ aristas, usando el principio del palomar, se repetiría algún nodo, donde encontraríamos un ciclo al pasar dos veces por el mismo punto. Al eliminar el ciclo, obtenemos un camino con menor o igual coste, y repitiendo este proceso llegamos a que podemos encontrar el óptimo sin necesidad de ciclos (camino simple). Como un camino simple tiene coste mínimo como mucho de $|V|-1$ aristas y todo camino se puede simplificar en uno sin ciclos, seguir elevando la matriz a potencias superiores a $|V|-1$, supone que no hay cambios y la secuencia converge a partir de $|V|-1$.\medskip
+\newline Esto significa que esta proposición tomando $k=|V|-1$ nos da todas las distancias mínimas globales entre cualquier par de nodos.
+Así, hemos obtenido que podemos calcular la ruta más rápida 
+entre cualquier par de cruces elevando la matriz de pesos $W$.
+En el código, estas operaciones las realiza la clase MatrizUtil en el método potenciaMinPlus que itera el producto min-plus $k$ veces y devuelve la matriz \(W^{\otimes k}\). Con la variante potenciaMinPlusConCamino, rellenamos además la matriz siguiente con el primer paso hacia el camino más óptimo. 
+
+\subsection{Concurrencia, sincronización y comunicación mediante UDP}
+
+Para que el modelo matemático anterior funcione sobre un entorno dinámico en tiempo real, el sistema necesita recoger de forma continua el número de vehículos $q_{ij}$ en cada tramo de la ciudad sin bloquear el avance de la simulación. Esto requiere combinar técnicas de programación concurrente, sincronización en memoria compartida y comunicación en red mediante el protocolo UDP.
+
+\medskip
+\textbf{Definición:} Un \textit{hilo de ejecución} (\textit{thread}) es la unidad mínima de procesamiento que puede planificar un sistema operativo dentro de un mismo proceso. Varios hilos pertenecientes al mismo proceso comparten el espacio de direcciones en memoria, pero mantienen su propia pila de ejecución y contador de programa, permitiendo ejecutar tareas de forma concurrente.
+\smallskip
+
+En el sistema de gestión de tráfico, cada intersección dispone de una cámara que actúa de manera autónoma e independiente del resto de cruces. Modelar cada sensor como un hilo propio evita que la lectura o el envío de datos de un cruce bloquee a los demás y refleja el comportamiento asíncrono de sensores urbanos reales.
+
+\medskip
+\textbf{Definición:} Una \textit{condición de carrera} (\textit{race condition}) se produce cuando dos o más hilos acceden de forma concurrente a un mismo recurso compartido, al menos uno de ellos lo modifica, y el resultado final depende del orden no determinista en que el planificador intercale sus instrucciones. Una \textit{sección crítica} es el fragmento de código que accede a dicho recurso y que debe ejecutarse bajo \textit{exclusión mutua}, garantizando que como máximo un hilo permanezca dentro de ella en cada instante.
+\smallskip
+
+En nuestro caso, las cámaras leen periódicamente la colección compartida de vehículos mientras el hilo de simulación modifica su posición y orden de paso. Para evitar lecturas inconsistentes o excepciones por modificación concurrente (\texttt{ConcurrentModificationException}), el acceso a la lista compartida se protege mediante monitores de exclusión mutua (\texttt{synchronized}), asegurando que cada conteo corresponda a una instantánea coherente del tráfico. Complementariamente, el uso del modificador \texttt{volatile} en las banderas de estado garantiza la \textit{visibilidad de memoria} entre hilos: cuando el hilo principal solicita detener el sistema, el cambio se refleja inmediatamente en memoria principal para todos los hilos sensores, permitiendo una terminación ordenada y el cierre seguro de los recursos de red.
+
+\medskip
+\textbf{Definición:} El protocolo \textbf{UDP} (\textit{User Datagram Protocol}, definido en el RFC~768) es un protocolo de la capa de transporte no orientado a conexión que transmite unidades independientes de información denominadas \textit{datagramas}. A diferencia de TCP, no realiza establecimiento previo de sesión (\textit{handshake}), no garantiza el orden de entrega ni efectúa retransmisiones automáticas ante pérdidas.
+\smallskip
+
+La elección de UDP frente a TCP para la transmisión de telemetría desde las cámaras hasta el receptor se fundamenta en tres propiedades del tráfico en tiempo real:
+\begin{itemize}
+    \item \textbf{Baja latencia y menor sobrecarga:} al prescindir de conexiones persistentes y paquetes de confirmación (\textit{ACK}), el envío de cada lectura requiere un único datagrama ligero, adecuado para múltiples sensores emitiendo de forma periódica.
+    \item \textbf{Idempotencia y obsolescencia de las mediciones:} cada cámara envía periódicamente el estado completo de sus tramos entrantes, de modo que cada paquete sustituye al anterior. Ante una pérdida puntual en la red, retransmitir un dato antiguo (como haría TCP) introduciría información desactualizada; es preferible procesar la siguiente lectura reciente.
+    \item \textbf{Desacoplamiento mediante protocolo de aplicación ligero:} los datos viajan en texto plano con formato delimitado (\texttt{CAMARA;<cruce>;<tramo1>:<n1>;...}) dirigido a una dirección y puerto configurables, desacoplando los nodos emisores del receptor y permitiendo su despliegue tanto en local como en máquinas distintas.
+\end{itemize}
+
+\medskip
+En el código, esta parte se implementa en las clases \texttt{CamaraCruce} y \texttt{LanzadorCamaras}. \texttt{LanzadorCamaras} define la configuración de red (\texttt{HOST\_SERVIDOR}, \texttt{PUERTO\_UDP = 5000}) y la topología de tramos entrantes por cruce (\texttt{TRAMOS\_CIUDAD}), arranca el hilo de simulación y lanza un hilo \texttt{CamaraCruce} por cada intersección (\texttt{C1}--\texttt{C6}). Cada cámara cuenta cada $1500\text{ ms}$ los vehículos de sus tramos dentro de un bloque \texttt{synchronized (coches)} y envía el paquete por \texttt{DatagramSocket} hacia \texttt{ReceptorUDP}, que alimenta directamente el valor dinámico $q_{ij}$ utilizado en la función BPR y en la gestión de semáforos.
+
+\subsection{Visualización web con Servlets en Tomcat}
+
+Además de la salida por consola, resulta útil disponer de una interfaz gráfica accesible desde el navegador para observar en tiempo real la evolución de los cruces, los semáforos y la posición de los vehículos. Para resolverlo sin acoplar la interfaz a la lógica de simulación, se sigue una arquitectura cliente-servidor sobre HTTP apoyada en \textit{Servlets} de Java.
+
+\medskip
+\textbf{Definición:} Un \textit{Servlet} es una clase Java que se ejecuta dentro de un contenedor web (en nuestro caso, \textit{Apache Tomcat~9}) y extiende \texttt{HttpServlet} para atender peticiones HTTP. Su funcionamiento se rige por un ciclo de vida controlado por el servidor: inicialización única al desplegarse (\texttt{init}), atención de peticiones web (\texttt{doGet} y \texttt{doPost}) y liberación de recursos al detenerse (\texttt{destroy}).
+\smallskip
+
+Siguiendo el esquema trabajado en las prácticas de clase, la comunicación entre el navegador y el servidor separa la consulta del estado de las acciones del usuario:
+\begin{itemize}
+    \item \textbf{Peticiones \texttt{GET}:} al abrir el panel se devuelve la página HTML con el mapa vectorial (SVG) y la tabla de tramos. A continuación, el navegador realiza consultas periódicas (\texttt{GET} con un parámetro de estado) que devuelven los datos actualizados en formato JSON para mover los vehículos suavemente y actualizar semáforos y conteos UDP sin recargar toda la página.
+    \item \textbf{Peticiones \texttt{POST}:} los formularios de control (cambiar entre modo automático y manual, variar la velocidad de turno, pausar, lanzar coches desde una entrada o atascar un cruce) envían peticiones \texttt{POST} al servidor, que aplica el cambio sobre la simulación y redirige de nuevo a la vista principal.
+\end{itemize}
+
+\medskip
+En el proyecto, esta capa se implementa en la clase \texttt{TraficoServlet}, desplegada en Apache Tomcat~9. En su método \texttt{init} arranca la propia simulación (\texttt{SimulacionTrafico}), los seis hilos de cámaras UDP (\texttt{CamaraCruce}) definidos en \texttt{LanzadorCamaras} y un hilo auxiliar que interpola el avance continuo de los coches hasta cada cruce, sirviendo todo el estado al navegador sin modificar la lógica interna del resto de módulos.
+\clearpage
+\section{Código en JAVA}
+\subsection{Clase Coche}
+\begin{lstlisting}[style=javaStyle]
+//Clase que representa los diferentes coches que interactúan en el los cruces y tramos
+public class Coche {
+    private String tramoActual; //Indica el tramo (origen-destino) en el que se encuentra en ese momento el vehículo
+    private final String destino; // Indica el destino final del coche que corresponde a un nodo del entramado de la ciudad
+    //CONSTRUCTOR
+    public Coche(String tramoActual, String destino) {
+        this.tramoActual = tramoActual;
+        this.destino = destino;
+    }
+    //Método que permite obtener el tramo en el que se encuentra el coche
+    public String getTramoActual()
+    { 
+        return tramoActual;
+    }
+    //Método que permite establcer el tramo donde se encuentra el vehículo al pasárselo como parámentro
+    public void setTramoActual(String t)
+    { 
+        this.tramoActual = t;
+    }
+    //Método que permite obtener el destino del coche correspondiente
+    public String getDestino()
+    { 
+        return destino;
+    }
+}
+\end{lstlisting}
+\subsection{Clase Ruta}
+\begin{lstlisting}[style=javaStyle]
+    //Clase que representa el camino más rapido entre dos cruces
+
+import java.util.List;
+
+public class Ruta {
+    //Declaramos los nodos: contendrán los cruces por los que pasa la ruta, en el orden correspondiente
+    //Declaramos los tramos, indica los caminos que se recorren (nodo origen-nodo destino)
+    //Si hay n cruces, hay n-1 tramos
+    public final List<String> nodos, tramos; 
+    public final double coste; //Constituyen los segundos que tardamos en realizar el trayecto
+    //CONSTRUCTOR
+    public Ruta(List<String> nodos, List<String> tramos, double coste) {
+        this.nodos = nodos;
+        this.tramos = tramos;
+        this.coste = coste;
+    }
+    //Devuelve un String con el nombre del siguiente tramo, o null si la lista es vacia
+    public String siguienteTramo() {
+        if (tramos.isEmpty())
+            {
+                return null;
+            }
+        else 
+        {
+            return tramos.get(0);
+        }
+    }
+
+    @Override 
+    //Método que convierte la ruta en String junto con el coste correspondiente para poder mostrarlo fácilmente
+    //El formato será Ci -> Cj -> ... -> Cn  (coste s)
+    public String toString() {
+        return String.join(" -> ", nodos) + String.format("  (%.1f s)", coste);
+    }
+}
+\end{lstlisting}
+\subsection{Clase MatrizUtil}
+\begin{lstlisting}[style=javaStyle]
+    //Clase que guarda los métodos usados para calcular las operaciones matriciales vistas en el marco teórico del trabajo
+//Implementa las potencias de matrices en los semianillos (+,x) y (min,+)."
+public class MatrizUtil {
+    private static final double INF = Double.POSITIVE_INFINITY;
+
+  
+   //Método que dado una matriz de adyacencia m y un entero k, devuelve una matriz donde cada entrada [i][j] es el número de caminos distintos de longitud k entre el cruce i y el cruce j
+   //Según la teoría, este método calcula M^k, ya que (M^k)_{i,j} = número de caminos de longitud k entre i y j
+    public static long[][] potenciaCaminos(int[][] m, int k) {
+        int n = m.length; //Obtenemos el tamaño de la matriz
+        long[][] r = new long[n][n]; //Creamos una matriz cuadrada de esas dimensiones
+        for (int i = 0; i < n; i++) r[i][i] = 1L; //Escribimos en la diagonal todo 1's (el camino de un nodo a sí mismo en 0 pasos es 1 mientras que de un nodo a otro distinto en 0 pasos es 0 )
+        //Obtenemos una matriz con 1's en la diagonal en formato long 
+        for (int c = 0; c < k; c++) //se ejecuta la multiplicación exactamente k veces (obtenemos m^k)
+        {
+            long[][] next = new long[n][n]; //Creamos una matriz vacia donde se acumula el producto rxm
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < n; j++)
+                    for (int l = 0; l < n; l++)
+                        next[i][j] += r[i][l] * m[l][j]; //Multiplicación de matrices
+            r = next;
+        }
+        return r;
+    }
+
+    /** (W^k)_ij = coste mínimo con menor o igual que k aristas. Semianillo (min,+). */
+    //Método que dada una matriz de pesos y un entero k como máximo de aristas por los que pasa, devuelve una matriz donde cada entrada [i][j] es el coste mínimo para ir de i a j con como máximo k aristas
+    //Es decir, el resultado es el coste minimo para ir de cada nodo a otro
+    public static double[][] potenciaMinPlus(double[][] w, int k) {
+        int n = w.length; //Obtenemos la dimensión
+        double[][] r = new double[n][n]; //Creamos una nueva matriz cuadrada de tamaño n
+        //Usa el producto min-plus que consiste en minimizar y sumar
+       for (int i = 0; i < n; i++)
+           for (int j = 0; j < n; j++)
+                if (i == j) {
+                    r[i][j] = 0.0;
+                } else {
+                    r[i][j] = INF;
+        } //La matriz tiene 0's en la diagonal, infinito en el resto (moverse de un nodo al mismo tiene coste 0 pero moverse de un nodo a uno distinito sin aristas no es posible (asignamos infinito)
+        for (int c = 0; c < k; c++) //Se hace el cálculo k veces, al final del bucle tenemor W^k
+        {
+            double[][] next = new double[n][n]; //Creamos una matriz donde se almacena el resultado
+            for (int i = 0; i < n; i++)
+                for (int j = 0; j < n; j++) {
+                    double min = INF; //Empezamos diciendo que el mínimo es infinito (no hay camino)
+                    for (int l = 0; l < n; l++)//Para ir de i a j, prueba pasar por cada posible l
+                    {
+                        if (r[i][l] == INF || w[l][j] == INF) continue; //Si no hay camino de i a l (r[i][l] == INF) o de l a j (es decir, w[l][j] == INF) seguimos 
+                        double v = r[i][l] + w[l][j]; //Lo que cuesta ir por l es lo que cuesta salir de i y llegar a l más lo que cuesta ir de l a j
+                        if (v < min) min = v; //Actualizamos el mínimo si es necesario
+                    }
+                    next[i][j] = min;
+                }
+            r = next;
+        }
+        return r;
+    }
+
+    /** (W^k)_ij en (min,+) reconstruyendo el primer salto 'siguiente[i][j]' de la ruta óptima. */
+    //Método que dada una matriz de pesos, un entero (máximo de aristas) y una matriz vacía, devuelve una matriz con los costes mínimos y rellena la matriz vacía con el primer trazo hacia el camino óptimo de i a j
+    //La esencia es la misma que el método potenciaMinPlus pero además indica el primer paso del camino óptimo
+    public static double[][] potenciaMinPlusConCamino(double[][] w, int k, int[][] siguiente) {
+        int n = w.length; // n es el número de nodos del grafo 
+        double[][] r = new double[n][n]; //Creamos la matriz resultado que acumula los costes mínimos 
+        for (int i=0; i<n; i++){
+            for (int j = 0; j < n; j++) {
+                if (i == j)
+                {
+                    r[i][j] = 0.0;
+                    siguiente[i][j] = i;
+                }
+                else 
+                {
+                    r[i][j] = w[i][j];
+                    if (w[i][j] < INF)
+                    {
+                        siguiente[i][j] = j;
+                    }
+                    else
+                    {
+                        siguiente[i][j] = -1;
+                    }
+                }
+            }
+        //La matriz r tiene 0's en la diagonal, infinito en el resto (moverse de un nodo al mismo tiene coste 0 pero moverse de un nodo a uno distinito sin aristas no es posible (asignamos infinito)  
+        }
+        //En cada paso multiplica r por w una vez siguiendo el producto (min,+), llegando a W^k
+        for (int paso = 1; paso < k; paso++) {
+            double[][] next = new double[n][n]; // costes de esta iteración
+            int[][] nextSig = new int[n][n]; // primeros saltos de esta iteración
+
+            for (int i = 0; i < n; i++) {
+                for (int j = 0; j < n; j++) {
+                    // Empezamos conservando el mejor valor CONOCIDO para (i,j).
+                    // Si ningún intermedio l lo mejora, el valor se mantiene.
+                    double min = r[i][j];
+                    int mejorSalto = siguiente[i][j];
+                    //Probamos con los nodos intermedios l
+                    for (int l = 0; l < n; l++) {
+                        if (r[i][l] == INF || w[l][j] == INF) continue;  // Si no hay camino i->l o no hay arista l->j, saltamos
+                        // Coste de ir de i a j pasando por l: r[i][l] + w[l][j]
+                        double candidato = r[i][l] + w[l][j];
+                         // Si mejora el mínimo actual, lo actualizamos
+                        if (candidato < min) {
+                            min = candidato;
+                        //El primer salto del camino i->l->j es el mismo que el primer salto del camino i->l ya conocido.
+                        // Por eso copiamos en siguiente[i][l], 
+                            mejorSalto = siguiente[i][l];
+                        }
+                    }
+                    // Guardamos el resultado de esta celda en las matrices temporales
+                    next[i][j] = min;
+                    nextSig[i][j] = mejorSalto;
+                }
+            }
+             // Actualizamos r con los costes de esta iteración
+            r = next;
+            // Volcamos los saltos de esta iteración a 'siguiente'
+            for (int i = 0; i < n; i++) {
+                System.arraycopy(nextSig[i], 0, siguiente[i], 0, n);
+                // La matriz 'siguiente' ya está rellena (parámetro de salida).
+            }
+        }
+        // Devolvemos la matriz de costes mínimos (W^k en min,+).
+        return r;
+    }
+}
+\end{lstlisting}
+\subsection{Clase CamaraCruce}
+\begin{lstlisting}[style=javaStyle]
+    /*******************************************************
+* CamaraCruce: Hilo que vigila un cruce concreto,
+* cuenta cuantos coches hay en cada tramo entrante y
+* los envia por UDP al receptor de trafico.
+*
+********************************************************/
+
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.util.List;
+
+public class CamaraCruce implements Runnable {
+
+    private String idCruce;
+    private String[] tramos;
+    private List<Coche> coches;
+    private String hostServidor;
+    private int puertoUDP;
+
+    private volatile boolean activo = true;
+
+    // Inicializa la camara con el cruce, sus tramos entrantes, la lista de coches y el destino UDP
+    public CamaraCruce(String idCruce, String[] tramos, List<Coche> coches,
+            String hostServidor, int puertoUDP) {
+        this.idCruce = idCruce;
+        this.tramos = tramos;
+        this.coches = coches;
+        this.hostServidor = hostServidor;
+        this.puertoUDP = puertoUDP;
+    }
+
+    // Detiene de forma segura el bucle principal del hilo de la camara
+    public void detener() {
+        activo = false;
+    }
+
+    // Cuenta los coches que se encuentran actualmente en un tramo concreto
+    private int contarCochesEnTramo(String nombreTramo) {
+        int contador = 0;
+        //synchronized evita errores si la simulacion mueve coches mientras contamos
+        synchronized (coches) {
+            for (int i = 0; i < coches.size(); i++) {
+                if (coches.get(i).getTramoActual().equals(nombreTramo)) {
+                    contador++;
+                }
+            }
+        }
+        return contador;
+    }
+
+    // Hilo principal: cuenta coches por tramo y envia el paquete UDP cada 1500 ms
+    public void run() {
+        DatagramSocket socket = null;
+        try {
+            socket = new DatagramSocket();
+            InetAddress direccion = InetAddress.getByName(hostServidor);
+
+            while (activo) {
+                // Construye el mensaje UDP con formato "CAMARA;C3;C2-C3:8;Ext3-C3:2" (o 3 tramos en C5)
+                StringBuilder msg = new StringBuilder("CAMARA;").append(idCruce);
+
+                for (int i = 0; i < tramos.length; i++) {
+                    int numCoches = contarCochesEnTramo(tramos[i]);
+                    msg.append(";").append(tramos[i]).append(":").append(numCoches);
+                }
+
+                // Envia el datagrama al receptor UDP y espera 1500 ms hasta la siguiente lectura
+                byte[] datos = msg.toString().getBytes();
+                DatagramPacket paquete = new DatagramPacket(datos, datos.length, direccion, puertoUDP);
+                socket.send(paquete);
+
+                Thread.sleep(1500);
+            }
+        } catch (InterruptedException e) {
+            //fin del hilo
+        } catch (Exception e) {
+            System.out.println("Error en camara " + idCruce + ": " + e.getMessage());
+        } finally {
+            // Cierra el socket UDP al finalizar el hilo
+            if (socket != null && !socket.isClosed()) {
+                socket.close();
+            }
+        }
+    } //fin run
+} //fin clase CamaraCruce
+\end{lstlisting}
+\subsection{Clase LanzadorCamaras}
+\begin{lstlisting}[style=javaStyle]
+    /*******************************************************
+* LanzadorCamaras: Arranca los 6 hilos de camaras
+* conectandolos a la lista de coches de la simulacion.
+********************************************************/
+
+import java.util.List;
+import java.util.Scanner;
+
+public class LanzadorCamaras {
+
+    // IP y puerto UDP donde escucha el servidor
+    static String HOST_SERVIDOR = "localhost";
+    static int PUERTO_UDP = 5000;
+
+    // mapa de calles que entran a cada cruce (C5 tiene 3 calles).
+    // Si cambiamos los nombres de los cruces o anadimos calles, hay que tocar esto.
+    static String[][] TRAMOS_CIUDAD = {
+        {"Ext1-C1", "Ext2-C1"},             // C1
+        {"C1-C2", "C5-C2"},                 // C2
+        {"C2-C3", "Ext3-C3"},               // C3
+        {"Ext4-C4", "C1-C4"},               // C4
+        {"C1-C5", "C6-C5", "C4-C5"},        // C5 (cruce de 3 calles)
+        {"Ext5-C6", "C3-C6"}                // C6
+    };
+
+    static volatile boolean ejecutando = true;
+
+    public static void main(String[] args) {
+        // Inicia la simulacion de trafico y obtiene la lista compartida de coches
+        final SimulacionTrafico simulacion = new SimulacionTrafico();
+        List<Coche> listaCoches = simulacion.getCoches();
+
+        // Hilo que mueve los coches periodicamente cada 1500 ms
+        Thread hiloTrafico = new Thread(new Runnable() {
+            public void run() {
+                while (ejecutando) {
+                    simulacion.moverCoches();
+                    try {
+                        Thread.sleep(1500);
+                    } catch (InterruptedException e) {
+                        break;
+                    }
+                }
+            }
+        });
+        hiloTrafico.start();
+
+        //lanzamos 1 hilo CamaraCruce por cruce pasando la lista de coches
+        CamaraCruce[] camaras = new CamaraCruce[TRAMOS_CIUDAD.length];
+        for (int i = 0; i < TRAMOS_CIUDAD.length; i++) {
+            String id = "C" + (i + 1);
+            camaras[i] = new CamaraCruce(id, TRAMOS_CIUDAD[i], listaCoches, HOST_SERVIDOR, PUERTO_UDP);
+            Thread t = new Thread(camaras[i]);
+            t.start();
+        }
+
+        System.out.println("=== SISTEMA DE CAMARAS EN CRUCES ===");
+        System.out.println("Contando coches en cada tramo y enviando UDP a " + HOST_SERVIDOR + ":" + PUERTO_UDP);
+        System.out.println("Escribe un cruce (ej: C3) para atascar/desatascar, 'RESUMEN' o 'SALIR':");
+
+        // Lee comandos por consola para consultar el resumen, atascar/desatascar cruces o salir
+        Scanner sc = new Scanner(System.in);
+        while (sc.hasNextLine()) {
+            String linea = sc.nextLine().trim().toUpperCase();
+
+            if (linea.equals("SALIR")) {
+                ejecutando = false;
+                for (int i = 0; i < camaras.length; i++) {
+                    camaras[i].detener();
+                }
+                System.out.println("Camaras detenidas.");
+                break;
+            } else if (linea.equals("RESUMEN")) {
+                System.out.println(simulacion.getResumen());
+            } else if (linea.startsWith("C")) {
+                simulacion.cambiarAtasco(linea);
+            }
+        }
+        sc.close();
+    } //fin main
+} //fin clase LanzadorCamaras
+\end{lstlisting}
+\subsection{Clase ReceptorUDP}
+\begin{lstlisting}[style=javaStyle]
+    //Importamos los objetos para programar la comunicación por medio de soskets UDP 
+import java.net.DatagramPacket;  //Representa un mensaje UDP
+import java.net.DatagramSocket; //Representa un punto de conexión UDP, a través del cual podemos enviar y recibir datagramas UDP
+
+public class ReceptorUDP implements Runnable {
+    private final Trafico trafico; //Guarda referencia al Trafico compartido para calcular rutas
+    private final int puerto; //Guarda el número del puerto en el que escucha el socket
+
+    //CONSTRUCTOR
+    public ReceptorUDP(Trafico trafico, int puerto) {
+        this.trafico = trafico;
+        this.puerto = puerto;
+    }
+
+    @Override
+    //Método que recibe los mensajes UDP enviados por las cámaras, para enviar los datos a Trafico y actualizar el estado de los tramos
+    public void run() {
+        DatagramSocket socket = null;
+        
+        try {
+            socket = new DatagramSocket(puerto); //Intenta abrir un socket UDP en el puerto indicado
+            byte[] buffer = new byte[2048]; //El socket tiene un buffer de tamaño 2048 bytes, para recibir los mensajes
+            while (true) 
+            {//Permite escuchar los mensajes de forma indefinida  {
+                DatagramPacket pkt = new DatagramPacket(buffer, buffer.length); //Crea un mensaje vacío, que contendrá la infromación recibida
+                socket.receive(pkt); //Cuando llega el mensaje, se guarda la información en pkt
+                trafico.actualizar(new String(pkt.getData(), 0, pkt.getLength())); //Convierte a texto los bytes que le han llegado como mensaje, empezando a leer en el byte 0 hasta la longitud del mensaje que llegó
+                //El mensaje recibido, se lo pasa a trafico, para que actualice la situación    
+            }
+        } catch (Exception e) {
+        //si no se puede crear el socket en el puerto indcado, muestra el mensaje propio de la excepción por pantalla
+            System.out.println("[ReceptorUDP] " + e.getMessage());
+        }
+        finally {
+            if (socket != null && !socket.isClosed()) 
+            {  // Cerrramos el socket si no se ha cerrado
+                socket.close();      
+            }
+        }
+    }
+}
+\end{lstlisting}
+\subsection{Clase Trafico}
+\begin{lstlisting}[style=javaStyle]
+    import java.util.*;
+//import Entrada.MyInput;
+//Clase que representa el tráfico, recibe las señales de las cámaras y calucla las rutas más rápidas en base al estado de las carreteras
+public class Trafico {
+    private static final double ALFA = 1.0; //alfa de BPR
+    private static final double BETA = 2.0; //beta de BPR
+    private static final double TIEMPO_BASE = 10.0; //segundos que tardas en recorrer un tramo sin coches
+    private static final int CAPACIDAD   = 12; //Coches que pueden circular por cada tramo sin que se bloquee la carretera
+    private static final double PENALIZACION_ATASCO = 1000.0;
+    private static final double INF = Double.POSITIVE_INFINITY; //infinito
+    private final int[][] validos; //Matriz de adyacencia- vale 1 si existe el camino de i a j y 0 si no existe
+    private final int[][] coches; //Matriz que guarda los coches que hay en cada calle
+    private final int[][] espera; //Matriz que guarda el tiempo que ha pasado en cada calle antes de encender un semáforo.
+    private final double[][] tiempo; //Coste calculado con BPR de cada calle
+    private final int cruces; //Número de nodos
+    private final String[] nombres; //Guarda los nombres de los nodos
+    private final Map<String, Integer> indice; //Guarda el indice de cada nodo dado su nombre
+    /* public Trafico(){
+        ArrayList<String> texto= new ArrayList<>();
+
+        System.out.println("Introduce la ruta del archivo con las carreteras:");
+        Scanner s = new Scanner(System.in);
+        texto=MyInput.leeFichero(s.next());
+        cruces=texto.size();
+
+        validos=convertirAMatriz(texto);
+        coches=validos;  //Truco para fijar el tamaño de la matriz
+        espera=validos;
+        tiempo  = new double[cruces][cruces];
+        nombres = new String[cruces];
+        indice  = new HashMap<>();
+        for (int i = 0; i < cruces; i++) {
+            nombres[i] = "C" + (i + 1);
+            indice.put(nombres[i], i);
+        }
+        
+        for(int i=0; i<cruces; i++)
+        {
+            for(int j=0; j<cruces; j++){
+                if (validos[i][j]==1){
+                    System.out.println("Introduce los coches de la calle que sale del cruce " + (i+1) +" y llega hasta el cruce " + (j+1) +":");
+                    coches[i][j]=s.nextInt();
+                }
+                else{
+                    coches[i][j]=0;
+                }
+                recalcularTiempo(i, j);
+            }
+        }
+    }
+    */
+    //CONSTRUCTOR
+    public Trafico(String[][] tramosCiudad) //Recibe el String de lanzadorCamaras (cada cadena de carateres es un tramo distinto)
+    {
+        LinkedHashSet<String> set = new LinkedHashSet<>();
+        for (String[] grupo : tramosCiudad){
+            for (String t : grupo) {
+                int g = t.indexOf('-'); //Encuentra el guión en la cadena de caracteres que separa los nodos dado un tramo
+                if (g <= 0 || g >= t.length() - 1)
+                    throw new IllegalArgumentException("Tramo mal formado: " + t);
+                set.add(t.substring(0, g));
+                set.add(t.substring(g + 1));
+            }
+        }
+        //Obtenemos un conjunto sin duplicados de los distintos nodos
+        nombres = set.toArray(new String[0]); //Convierte el Set a String[]
+        cruces  = nombres.length;
+        indice = new HashMap<>(); //Dado cada nodo, da la posicion del nodo en el array de nodos
+        for (int i = 0; i < cruces; i++) indice.put(nombres[i], i);
+
+        //Creamos tres matrices
+        validos = new int[cruces][cruces];
+        coches  = new int[cruces][cruces];
+        tiempo  = new double[cruces][cruces];
+        espera  = new int[cruces][cruces];
+        //Rellenamos la matriz validos
+        for (String[] grupo : tramosCiudad){
+            for (String t : grupo) {
+                int g = t.indexOf('-');
+                int iu = indice.get(t.substring(0, g));
+                int iv = indice.get(t.substring(g + 1));
+                validos[iu][iv] = 1;
+            }
+        }
+        //Inicializa el tiempo[i][j] 
+        for (int i = 0; i < cruces; i++)
+            for (int j = 0; j < cruces; j++)
+                recalcularTiempo(i, j);
+    }
+
+    //Método que convierte líneas de texto de ristras de 0's y 1's en una matriz int[][]
+    public static int[][] convertirAMatriz(ArrayList<String> lineas) {
+        int[][] matriz = new int[lineas.size()][];
+        for (int i = 0; i < lineas.size(); i++) {
+            // Quita espacios, comas o puntos y coma, si los hay
+            String fila = lineas.get(i).replaceAll("[\\s,;]", "");
+            matriz[i] = new int[fila.length()];
+            for (int j = 0; j < fila.length(); j++) {
+                matriz[i][j] = fila.charAt(j) - '0'; // '0' -> 0, '1' -> 1
+            }
+        }
+
+        return matriz;
+    }
+    //Método que imprime por pantalla la matriz de coches
+    public void MostrarTrafico(){
+        for(int i = 0; i< cruces; i++){
+            for(int j = 0; j< cruces; j++){
+                System.out.print(coches[i][j] + " ");
+            }
+            System.out.println();
+        }
+    }
+    //Método que procesa los mensajes de la cámara y los usa para actualizar la matriz de coches
+    public synchronized void actualizar(String mensaje) {
+        try { //Comprueba que los mensajes obtenidos por la cámara son correctos (al menos se ha separado el mensaje en 3 partes y la primera parte del mensaje es CAMARA)
+            String[] partes = mensaje.trim().split(";"); //Elimina espacios y separa el mensaje en varias partes a partir de ;
+            if (partes.length < 3 || !partes[0].equals("CAMARA")) return;
+            //Lee a partir del tercer dato (posición 2)
+            for (int i = 2; i < partes.length; i++) {
+                String[] dato = partes[i].split(":"); //Separa el tramo del numero de coches y lo guarda en dato
+                setCoches(dato[0], Integer.parseInt(dato[1])); //Llama a setCoches y le dice que hay entre los cruces correspondientes los coches que han captado las camaras
+            }
+        } catch (Exception e) { //Si el mensaje UDP es incorrecto, salta una excepción
+            System.out.println("Mensaje UDP invalido: " + mensaje);
+        }
+    }
+    //Método que actualiza el número de coches en el tramo origen-destino y recalcula el coste BPR de esa arista.
+    public synchronized void setCoches(String tramo, int n) {
+        int g = tramo.indexOf('-'); //Guarda el índice del guión que hay en los tramos separando origen de destino
+        if (g <= 0 || g >= tramo.length() - 1) return; //Valida que el guion esté en medio del string
+        Integer i = indice.get(tramo.substring(0, g)); //Extrae el origen (desde el principio hasta el guion) y obtiene su indice
+        Integer j = indice.get(tramo.substring(g + 1)); //Extrae el destino (desde después del guion hasta el final) y obtiene su indice
+        if (i == null || j == null || validos[i][j] == 0) return; //Comprueba que el origen, destino y arista origen-destino existe
+        coches[i][j] = Math.max(0, n); //Actualiza los coches
+        recalcularTiempo(i, j); //Vuelve a calcular el tiempo del tramo
+    }
+    //Método que consulta los coches de un tramo, si el tramo no existe devuelve 0
+    public synchronized int getCoches(String tramo) {
+        int g = tramo.indexOf('-'); //Guarda la posición del guion que seapra origen de destino
+        if (g <= 0 || g >= tramo.length() - 1) return 0; //Valida que el guion esté en medio del string
+        Integer i = indice.get(tramo.substring(0, g)); //Extrae el origen (desde el principio hasta el guion) y obtiene su indice
+        Integer j = indice.get(tramo.substring(g + 1)); //Extrae el destino (desde después del guion hasta el final) y obtiene su indice
+        if (i == null || j == null) return 0; //Comrpueba que origen existe y destino existe, sino devuleve 0
+        return coches[i][j]; //Devuelve el número de coches en ese tramo
+    }
+    
+    //Método que elige qué calle de un cruce se pone en verde: la que tiene más coches + bonus de espera
+    //Recibe los tramos que entran al cruce y devuelve el elegido (null si no hay ningún coche esperando)
+    public synchronized String elegirVerde(String[] entrantes) {
+        String verde = null;
+        int maxPrioridad = 0;
+        for (String tramo : entrantes) {
+            int n = getCoches(tramo);
+            int prioridad = n + getEspera(tramo);
+            if (n > 0 && prioridad > maxPrioridad) { //En caso de empate se queda el primero
+                maxPrioridad = prioridad;
+                verde = tramo;
+            }
+        }
+        //La calle que se abre pierde su bonus; las que se quedan cerradas con coches suman 1 (equivale a un coche)
+        for (String tramo : entrantes) {
+            int g = tramo.indexOf('-');
+            int i = indice.get(tramo.substring(0, g));
+            int j = indice.get(tramo.substring(g + 1));
+            if (tramo.equals(verde)) espera[i][j] = 0;
+            else if (coches[i][j] > 0) espera[i][j]++;
+        }
+        return verde;
+    }
+    //Método que consulta el bonus de espera de un tramo, si el tramo no existe devuelve 0
+    public synchronized int getEspera(String tramo) {
+        int g = tramo.indexOf('-');
+        if (g <= 0 || g >= tramo.length() - 1) return 0;
+        Integer i = indice.get(tramo.substring(0, g));
+        Integer j = indice.get(tramo.substring(g + 1));
+        if (i == null || j == null) return 0;
+        return espera[i][j];
+    }
+    //Método que sirve para calcular el tiempo que se tarda en atravesar el arista que va de i a j, teniendo en cuenta los coches existentes en él
+//Para calcularlo se usa el modelo BPR y se guarda en la matriz tiempo
+    private void recalcularTiempo(int i, int j) {
+        if (i == j) //Si el tramo es origen y desrtino el mismo nodo, el tiempo en llegar es 0 segundos
+        {
+            tiempo[i][j] = 0.0;
+        } else if (validos[i][j] == 0) //Si la matriz validos indica que no hay camino de i a j (hay un 0 en validos[i][j]), el tiempo se asigna como infinito
+        {
+            tiempo[i][j] = INF;
+        } else
+        {
+            double ocup = (double) coches[i][j] / CAPACIDAD; //grado de ocupacion de la calle
+            tiempo[i][j] = TIEMPO_BASE * (1.0 + ALFA * Math.pow(ocup, BETA)); //Se calcula el tiempo usando la fórmula de la función BPR
+        }
+    }
+    //Devuelve el número de caminos de longitud k dados el origen y el destino
+    public long numeroCaminos(String origen, String destino, int k) {
+        Integer s = indice.get(origen); //Obtiene el índice donde está el origen
+        Integer t = indice.get(destino); //Obtiene el índice donde está el destino
+        if (s == null || t == null || k < 0) return 0L; //Si origen o destino no existen o k es negativo, devuelve 0
+        return MatrizUtil.potenciaCaminos(validos, k)[s][t]; //Devuelve el resultado de llamar al método que calcula la potencia k de la matriz
+    }
+    //Método que calcula el camino más rápido entre dos cruces elevando la matriz de pesos a W^(n-1) en el semianillo (min,+) y reconstruye el camino con la matriz de saltos siguiente
+    public synchronized Ruta rutaMasRapida(String origen, String destino, Set<String> atascados) {
+        Integer s = indice.get(origen); //Obtiene el índice donde está el origen
+        Integer t = indice.get(destino); //Obtiene el índice donde está el destino
+        if (s == null || t == null) return null; //DEveulve null si origen o destino no existen
+        if (s.equals(t)) return new Ruta(List.of(origen), List.of(), 0.0); //Caso trivial, si el origen=destino, devolvemos una ruta de un solo nodo 
+        //(list.of(origen) (lista de un solo nodo)
+        //List.of() sin tramos
+        //De coste 0 segundos en llegar
+        // Construimos la matriz W aplicando penalización si algún cruce destino está atascado
+        double[][] w = new double[cruces][cruces];
+        for (int i = 0; i < cruces; i++) {
+            for (int j = 0; j < cruces; j++) {
+                w[i][j] = tiempo[i][j]; //Copiamos tiempo en la matriz W
+                if (w[i][j] < INF && i != j && atascados != null && atascados.contains(nombres[j]))
+                //Añadimos penalizacion de tiempo en caso de que el arista exista w[i][j] < INF
+                //En caso de que la entrada no esté en la diagonal (diagonal de tiempo es 0 porque no tardas nada en llegar de un nodo a sí mismo)
+                //Si no hay atascos ya (atascados != null)
+                //Si en atascados aparece el nombre de ese tramo atascados.contains(nombres[j])
+                {
+
+                    w[i][j] += PENALIZACION_ATASCO;
+                }
+            }
+        }
+
+        // Elevamos W^(n-1) en (min, +) y obtenemos la matriz de saltos 'siguiente' llamando a MatrizUtil.potenciaMinPlusConCamino 
+        int[][] siguiente = new int[cruces][cruces];
+        double[][] costes = MatrizUtil.potenciaMinPlusConCamino(w, cruces - 1, siguiente);
+        //Ahora en costes tenemos el coste mínimo de i a j con menor o igual a n-1 aristas.
+        //En siguiente[i][j]: primer salto desde i hacia j en el camino óptimo
+        if (costes[s][t] == INF || siguiente[s][t] == -1) return null; //Validamos que hay camino, 
+        //Si costes[s][t] == INF no hay camino
+        //Si siguiente[s][t] == -1 no hay salto
+        // Reconstruimos los nodos y tramos siguiendo 'siguiente' desde s hasta t
+        List<String> nodos = new ArrayList<>();
+        List<String> tramos = new ArrayList<>();
+        int actual = s;
+        nodos.add(nombres[actual]);
+
+        while (actual != t) //Recuperamos la ruta hasta llegar al destino
+        {
+            int prox = siguiente[actual][t];
+            tramos.add(nombres[actual] + "-" + nombres[prox]);
+            nodos.add(nombres[prox]);
+            actual = prox;
+        }
+        //devolvemos la ruta creada
+        return new Ruta(nodos, tramos, costes[s][t]);
+    }
+}
+\end{lstlisting}
+\subsection{Clase SimulacionTrafico}
+\begin{lstlisting}[style=javaStyle]
+    import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+//Clase que se encarga de crear un simulacro de coches y semáforos en base a las clases definidas antes
+public class SimulacionTrafico {
+    static final int NUM_COCHES = 30;
+    static final int CAPACIDAD_TRAMO = 12;
+    static final boolean USAR_UDP = true;
+    static final int TURNOS_VERDE = 1;     //Tiempo fijo de cada verde (1 turnos de 1,5 s)
+    static final int COCHES_POR_TURNO = 5; //Coches que pueden cruzar un semáforo en cada turno
+
+    private final Set<String> verdes = new HashSet<>(); //Tramos que tienen ahora el semáforo en verde
+    private int turno = 0;
+    private final List<Coche> coches = new ArrayList<>();
+    private final Trafico trafico;
+    private final Random azar = new Random();
+    private final Set<String> atascados = ConcurrentHashMap.newKeySet();
+    private final List<String> entradas = new ArrayList<>(); //Entradas a la ciudad
+//CONSTRUCTOR
+    public SimulacionTrafico() {
+        trafico = new Trafico(LanzadorCamaras.TRAMOS_CIUDAD); //Construimos el grafo y las matrices
+        for (String[] cruce : LanzadorCamaras.TRAMOS_CIUDAD)
+            for (String tramo : cruce) 
+                if (tramo.startsWith("Ext")) entradas.add(tramo); //guardamos las entradas de la ciudad que se caracterizan por llamarse Ext
+        synchronized (coches) {
+            for (int i = 0; i < NUM_COCHES; i++) coches.add(crearCoche()); //Creamos tantos coches como hayamos definido previamente, en este caso 30
+            actualizarEstadoDirecto(); //Actualizamos el estado del tráfico
+        }
+        if (USAR_UDP) {
+            //Creamos un hilo nuevo que ejecuta la clase receptorUDP
+            Thread hilo = new Thread(new ReceptorUDP(trafico, LanzadorCamaras.PUERTO_UDP));
+            hilo.setDaemon(true); //Definimos el hilo como Daemon, es decir, ccuando el main termina el hilo muere automáticamente
+            //Esto es necesario ya que receptorUDP tiene un bucle infinito para poder recibir los mensajes de las cámaras, así que es necesario que termine su ejecución cuando termina el main
+            hilo.start(); //Arranca el hilo
+        }
+    }
+    //Método que devuelve una lista de coches
+    public List<Coche> getCoches() { return coches; }
+
+    //Método que crea un coche nuevo con un destino asignado
+    private Coche crearCoche() {
+        String tramo = entradas.get(azar.nextInt(entradas.size())); //Creamos el coche en una entrada aleatoria
+        String cruce = tramo.substring(tramo.indexOf('-') + 1); //Obtenemos el cruce al que llega el coche al entrar a la ciudad
+        //Solo elegimos entre los destinos a los que de verdad se puede llegar, descartando el cruce actual
+        List<String> posibles = new ArrayList<>();
+        for (int i = 1; i <= 6; i++) {
+            String d = "C" + i;
+            if (!d.equals(cruce) && trafico.rutaMasRapida(cruce, d, atascados) != null) posibles.add(d); //Añadimos el cruce si no es en el que estamos y existe un camino alcanzable al nuevo cruce
+        }
+        return new Coche(tramo, posibles.get(azar.nextInt(posibles.size())));
+        //Devuelve un nuevo coche que entra por el nodo elegido y tienen como destino uno de los válidos, teneindo en cuenta la estructura de la ciudad
+    }
+    //Método que cuenta cuántos coches hay en un tramo dado
+    private int contar(String tramo) {
+        int c = 0;
+        for (Coche co : coches) if (co.getTramoActual().equals(tramo)) c++; //Recorre cada coche y comprueba si esta en el tramo pasado como parámetro. En ese caso, suma uno al contador de coches
+        return c;
+    }
+    //Recorre todos los tramos de la ciudad y cuenta los coches que hay para dárselo a trafico, para recalcular la matriz de coches y volver a hallar el tiempo en atravesar cada tramo
+    private void actualizarEstadoDirecto() {
+        for (String[] cruce : LanzadorCamaras.TRAMOS_CIUDAD)
+            for (String tramo : cruce)
+                trafico.setCoches(tramo, contar(tramo)); //Actualiza el flujo de coches con los coches que cuenta usando el método contar
+    }
+
+    //Un semáforo en verde por cruce, elegido con los datos de las cámaras
+    //Método que recalcula qué tramo hay en verde en cada cruce
+    private void cambiarSemaforos() {
+        verdes.clear(); //Vacía el conjunto de verdes
+        for (String[] entrantes : LanzadorCamaras.TRAMOS_CIUDAD) {
+            String verde = trafico.elegirVerde(entrantes); //
+            if (verde != null) verdes.add(verde); //si no estaba ya en verdes, se añade
+        }
+    }
+//Método que  mueve los coches según los semáforos, el tráfico y los atascos
+    public void moverCoches() {
+        synchronized (coches) {
+            //Si no usamos UDP, la simulación le pasa directamente la cantidad de coches a tráfico    
+            // Si usamos UDP, esto ya lo hace ReceptorUDP
+            if (!USAR_UDP) actualizarEstadoDirecto();
+            //Actualizamos los semáforos según los ticks
+            if (turno++ % TURNOS_VERDE == 0) cambiarSemaforos();
+            
+            Map<String, Integer> cruzados = new HashMap<>(); //Coches que han salido de cada tramo en este turno
+            List<Coche> movidos = new ArrayList<>(); //Lista de coches que sí han avanzado en este tick.
+            //Analizamos el estado de cada coche
+            for (int i = 0; i < coches.size(); i++) {
+                Coche c = coches.get(i);
+                String actual = c.getTramoActual();
+                //Si está en rojo o ya han pasado demasiados, el coche espera
+                if (!verdes.contains(actual) || cruzados.getOrDefault(actual, 0) >= COCHES_POR_TURNO) continue;
+                //Extraemos el cruce al que llega el coche
+                String cruce = actual.substring(actual.indexOf('-') + 1);
+                //Si el cruce está atascado, el coche espera
+                if (atascados.contains(cruce)) continue;
+                //Si el coche llega al destino, se reemplaza con otro coche con nuevo origen y destino
+                if (cruce.equals(c.getDestino())) {
+                    coches.set(i, crearCoche());
+                } else {
+                    //Si el coche no ha llegado a su destino, se calcula la ruta más rápida a su detino y avanza un tramo
+                    Ruta ruta = trafico.rutaMasRapida(cruce, c.getDestino(), atascados);
+                    if (ruta == null) continue;
+                    String sig = ruta.siguienteTramo(); //Priemr tramo de la ruta óptima que debe tomar ahora el coche
+                    // Si no hay siguiente tramo o el tramo siguiente ya está lleno (capacidad física), el coche no puede avanzar, así que espera
+                    if (sig == null || contar(sig) >= CAPACIDAD_TRAMO) continue;
+                    //Avanza el coche al siguiente tramo
+                    c.setTramoActual(sig);
+                }
+                //Si 'actual' no está en el mapa: put(actual, 1).
+                //Registramos el movimiento, contando cuántos coches han cruzado cada tramo en este tick
+                cruzados.merge(actual, 1, Integer::sum);
+                //Guardamos el coche movido para reordenar la lista al final
+                movidos.add(coches.get(i));
+            }
+            //Los que han avanzado pasan al final de la lista: así cruzan por orden de llegada
+            coches.removeAll(movidos);
+            coches.addAll(movidos);
+        }
+    }
+    //Método que atasca el cruce si no lo está o lo desatasca si ya lo estaba
+    public void cambiarAtasco(String cruce) {
+        if (!cruce.matches("C[1-6]")) {
+            System.out.println("Cruce no valido: " + cruce + " (usa C1..C6)");
+            return;
+        //Comprobamos que el cruce pasado como parámetro existe
+        }
+        if (atascados.contains(cruce)) {
+            atascados.remove(cruce); //Si el cruce está atascado, lo desatasca
+            System.out.println("Cruce " + cruce + " desatascado");
+        } else {
+            atascados.add(cruce); //Si el cruce no estaba atascado, lo atasca
+            System.out.println("Cruce " + cruce + " ATASCADO (desviando trafico)");
+        }
+    }
+    //Método que nos da información del estado de las carreteras.
+     public String getResumen() {
+        StringBuilder sb = new StringBuilder("\n--- ESTADO DEL TRAFICO ---\n");
+        synchronized (coches) {
+            for (String[] cruce : LanzadorCamaras.TRAMOS_CIUDAD)
+                for (String tramo : cruce)
+                    //Para cada tramo se muestra el número de coches en el tramo, el número de coches reportados por las cámaras, el bonus de espera por congestión y el estado del semáforo del tramo
+                    sb.append(String.format("%-10s -> Reales: %2d | UDP: %2d | Bonus: %2d | %s%n",
+                            tramo, contar(tramo), trafico.getCoches(tramo), trafico.getEspera(tramo),
+                            verdes.contains(tramo) ? "VERDE" : "rojo"));
+            //También nos muestra la lista de cruces atascados
+            sb.append("Cruces atascados: ").append(atascados).append("\n");
+        }
+        return sb.toString();
+    }
+}
+\end{lstlisting}
+\subsection{Clase PruebaRutas}
+\begin{lstlisting}[style=javaStyle]
+import java.util.Set;
+//Clase que se utiliza para realizar pruebas sobre el código, incluye el main y muestra por pantalla las diferentes rutas que se van calculando
+public class PruebaRutas {
+    public static void main(String[] args) {
+        Trafico t = new Trafico(LanzadorCamaras.TRAMOS_CIUDAD);
+        System.out.println("--- MARCO TEORICO: M^k[C1][C3] ---");
+        
+        for (int k = 1; k <= 6; k++)
+            System.out.println("M^" + k + "[C1][C3] = " + t.numeroCaminos("C1", "C3", k));
+        System.out.println("\nSin trafico:   " + t.rutaMasRapida("C1", "C3", Set.of()));
+        t.setCoches("C1-C2", 20);
+        System.out.println("C1-C2 lleno:   " + t.rutaMasRapida("C1", "C3", Set.of()));
+        t.setCoches("C1-C5", 20);
+        System.out.println("C1-C2 y C1-C5: " + t.rutaMasRapida("C1", "C3", Set.of()));
+        System.out.println("C2 bloqueado:  " + t.rutaMasRapida("C1", "C3", Set.of("C2")));
+
+        t.setCoches("C1-C2", 8);
+        t.setCoches("C1-C5", 2);
+        t.setCoches("C5-C2", 1);
+        t.setCoches("C2-C3", 2);
+        Ruta ruta = t.rutaMasRapida("C1", "C3", Set.of());
+        System.out.printf("%nRuta optima (min, +) C1->C3: %s%n", ruta);
+    }
+}
+    
+\end{lstlisting}
+
+\clearpage
+\providecommand{\insertarCaptura}[3]{%
+    \IfFileExists{capturas/#1}{%
+        \includegraphics[width=0.88\linewidth]{capturas/#1}%
+    }{%
+        \IfFileExists{#1}{%
+            \includegraphics[width=0.88\linewidth]{#1}%
+        }{%
+            \fbox{\parbox{0.86\linewidth}{\centering\vspace{0.9cm}%
+            \textbf{[Captura pendiente: \texttt{#2}]}\\[0.25cm]%
+            #3\vspace{0.9cm}}}%
+        }%
+    }%
+}
+
+\section{Pruebas de ejecución}
+\label{sec:pruebas-ejecucion}
+
+En esta sección se documentan las pruebas realizadas sobre las clases Java del proyecto (\texttt{src/} y \texttt{web/}) tras la integración completa de los módulos. El objetivo es comprobar individual y conjuntamente cada componente Java: el cálculo matricial de caminos y rutas mínimas, la concurrencia entre los hilos de las cámaras y el servidor UDP, el algoritmo adaptativo de los semáforos, el control de atascos y la visualización final en el servlet web.
+
+\medskip
+\noindent\fbox{\parbox{0.95\linewidth}{%
+\textbf{IMPORTANTE --- Requisitos para reproducir las pruebas:}
+\begin{itemize}
+    \item \textbf{Versión de Java:} requiere \textbf{JDK~9 o superior} (JDK~11, 17, 21, 27\dots). \textbf{No compila en Java~8} por el uso de \texttt{List.of} y \texttt{Set.of} en \texttt{Trafico.java} y \texttt{PruebaRutas.java}.
+    \item \textbf{Servidor web:} el panel de \texttt{web/} requiere \textbf{Apache Tomcat~9} (no Tomcat~10/11), ya que \texttt{TraficoServlet} utiliza la API \texttt{javax.servlet.*} (Servlet~4.0).
+    \item \textbf{Portabilidad de scripts:} los archivos \texttt{.bat} de \texttt{web/} detectan automáticamente \texttt{CATALINA\_HOME} (o \texttt{..\symbol{92}..\symbol{92}Herramientas\symbol{92}tomcat9}) y el JDK del sistema en Windows. En Linux/Mac puede compilarse y desplegarse manualmente en \texttt{webapps/TraficoSD} siguiendo las instrucciones del \texttt{README.md}.
+    \item \textbf{Puertos libres:} deben estar libres el puerto \texttt{5000} (UDP) y el \texttt{8080} (HTTP). No debe ejecutarse \texttt{LanzadorCamaras} por consola al mismo tiempo que Tomcat~9, ya que ambos escuchan en el puerto UDP \texttt{5000}.
+\end{itemize}}}
+\medskip
+
+\subsection{Conceptos, notación y clases Java evaluadas}
+\label{subsec:conceptos-clases}
+
+Para seguir con claridad los resultados de cada prueba, se resumen primero los elementos del modelo y el papel de cada clase Java en el programa:
+
+\begin{itemize}
+    \item \textbf{Red viaria (\texttt{TRAMOS\_CIUDAD}):} definida en \texttt{LanzadorCamaras.\allowbreak TRAMOS\_CIUDAD}, modela 6 cruces (\texttt{C1} a \texttt{C6}) y 13 tramos dirigidos (un solo sentido): 5 accesos exteriores (\texttt{Ext1-C1}, \texttt{Ext2-C1}, \texttt{Ext3-C3}, \texttt{Ext4-C4} y \texttt{Ext5-C6}) y 8 calles internas (\texttt{C1-C2}, \texttt{C1-C4}, \texttt{C1-C5}, \texttt{C2-C3}, \texttt{C3-C6}, \texttt{C4-C5}, \texttt{C5-C2} y \texttt{C6-C5}). En la simulación, cada calle admite como máximo \texttt{CAPACIDAD\_\allowbreak TRAMO} (\texttt{12} vehículos).
+
+    \item \textbf{Matriz de adyacencia \(M\) y potencias \(M^k\):} llamamos \(M\) a la matriz cuadrada de dimensiones \(6 \times 6\) (guardada en \texttt{Trafico.validos}) donde la entrada \((i,j)\) vale \(1\) si existe una calle directa de \(i\) a \(j\) y \(0\) en caso contrario. Al elevar \(M\) a la potencia \(k\) con suma y producto habituales (semianillo \((+,\times)\)), la entrada \(M^k[i][j]\) indica el número de caminos distintos de exactamente \(k\) calles entre \(i\) y \(j\). En consola aparece como \texttt{M\^{}k[C1][C3]}.
+
+    \item \textbf{Función BPR (\textit{Bureau of Public Roads}), matriz \(W\) y semianillo \((\min,+)\):} es la fórmula de ingeniería de tráfico que estima el tiempo \(t\) (en segundos) de recorrer una calle según su número actual de coches \(q\):
+    \[
+    t = t_0 \cdot \left(1 + \alpha \left(\frac{q}{C}\right)^{\beta}\right)
+    \]
+    con \(t_0 = 10\,\text{s}\) (calle vacía), \(C = 12\) (capacidad cómoda), \(\alpha = 1\) y \(\beta = 2\). Con \(q=0\) tarda \(10\,\text{s}\); con \(q=12\) tarda \(20\,\text{s}\); si el cruce destino está atascado se añade \texttt{PENALIZACION\_\allowbreak ATASCO} (\texttt{1000} segundos). Llamamos \(W\) a la matriz con estos tiempos (\(0\) en la diagonal y \(+\infty\) si no hay conexión). Al elevar \(W\) a la potencia \(|V|-1 = 5\) sustituyendo la suma por el mínimo y el producto por la suma (semianillo \((\min,+)\)), se obtiene el coste mínimo y el primer salto óptimo de cada ruta.
+
+    \item \textbf{Campos de estado por tramo (\texttt{Reales}, \texttt{UDP}, \texttt{Bonus}, \texttt{VERDE}/\texttt{rojo}):} \texttt{Reales} son los vehículos existentes en la lista compartida de \texttt{SimulacionTrafico}; \texttt{UDP} son los recibidos por red en \texttt{ReceptorUDP}; \texttt{Bonus} cuenta los turnos seguidos en rojo con coches esperando para evitar que una calle quede bloqueada indefinidamente (inanición); y \texttt{VERDE}/\texttt{rojo} indica qué calle entrante tiene permiso para cruzar en cada intersección.
+\end{itemize}
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{5pt}
+    \begin{tabular}{|l|p{11.0cm}|}
+        \hline
+        \textbf{Clase Java} & \textbf{Responsabilidad probada} \\
+        \hline
+        \texttt{MatrizUtil} & Potencias matriciales en \((+,\times)\) (\texttt{potenciaCaminos}) y en \((\min,+)\) con reconstrucción de camino (\texttt{potenciaMinPlus\allowbreak ConCamino}). \\
+        \hline
+        \texttt{Trafico} y \texttt{Ruta} & Grafo dirigido, cálculo BPR (\texttt{recalcularTiempo}), recepción UDP (\texttt{actualizar}), cálculo de rutas (\texttt{rutaMasRapida}) y semáforos (\texttt{elegirVerde}). \\
+        \hline
+        \texttt{PruebaRutas} & Programa \texttt{main} dedicado a validar \texttt{MatrizUtil}, BPR y \texttt{Trafico} de forma determinista. \\
+        \hline
+        \texttt{CamaraCruce} y \texttt{ReceptorUDP} & Hilos sensores por cruce (lectura sincronizada y envío de datagramas) y servidor UDP en el puerto \texttt{5000}. \\
+        \hline
+        \texttt{Coche} y \texttt{SimulacionTrafico} & Estado de vehículos (\texttt{tramoActual}, \texttt{destino}), movimiento por turnos (\texttt{moverCoches}), capacidad por tramo y atascos (\texttt{cambiarAtasco}). \\
+        \hline
+        \texttt{LanzadorCamaras} & Punto de entrada \texttt{main}: arranca simulación y 6 cámaras y atiende comandos (\texttt{RESUMEN}, cruces, \texttt{SALIR}). \\
+        \hline
+        \texttt{TraficoServlet} (\texttt{web/}) & Servlet en Tomcat~9 (\texttt{init}, \texttt{doGet}, \texttt{doPost}, \texttt{destroy}) para observar e interactuar gráficamente con las clases de \texttt{src/}. \\
+        \hline
+    \end{tabular}
+    \caption{Resumen de clases Java evaluadas en las pruebas de ejecución}
+    \label{tab:clases-probadas}
+\end{table}
+
+\subsection{Pruebas sobre las clases de Java (\texttt{src/})}
+\label{subsec:pruebas-java}
+
+Todas las clases del paquete \texttt{src/} se compilan desde la carpeta raíz \texttt{SistemaTraficoSD} en un directorio limpio \texttt{bin}:
+
+\begin{verbatim}
+cd SistemaTraficoSD
+mkdir bin
+javac -encoding UTF-8 -d bin src\*.java
+\end{verbatim}
+
+\subsubsection{Prueba J1: Álgebra matricial, BPR y rutas óptimas (\texttt{MatrizUtil}, \texttt{Trafico}, \texttt{Ruta} y \texttt{PruebaRutas})}
+\label{prueba:j1}
+
+\textbf{Objetivo:} verificar de forma aislada los métodos \texttt{MatrizUtil.\allowbreak potenciaCaminos}, \texttt{Trafico.\allowbreak numeroCaminos}, \texttt{Trafico.\allowbreak recalcularTiempo} (función BPR), \texttt{MatrizUtil.\allowbreak potenciaMinPlusConCamino}, \texttt{Trafico.\allowbreak rutaMasRapida} y \texttt{Ruta.\allowbreak toString} mediante \texttt{PruebaRutas}.
+
+\textbf{Comando:}
+\begin{verbatim}
+java -cp bin PruebaRutas
+\end{verbatim}
+
+\textbf{Resultado observado (Figura~\ref{fig:j1-rutas}) y análisis sobre las clases Java:}
+\begin{itemize}
+    \item \texttt{Trafico.\allowbreak numeroCaminos} llama a \texttt{MatrizUtil.\allowbreak potenciaCaminos(validos, k)} para \(k=1\dots6\) y devuelve \texttt{0, 1, 1, 1, 0, 1}: en 1 paso no hay calle directa de \texttt{C1} a \texttt{C3}; existen caminos únicos de longitud 2 (\texttt{C1-C2-C3}), 3 (\texttt{C1-C5-C2-C3}) y 4 (\texttt{C1-C4-C5-C2-C3}); ninguno de longitud 5; y 1 de longitud 6 al completar una vuelta por el ciclo interior \texttt{C2-C3-C6-C5-C2}.
+    \item \texttt{Trafico.\allowbreak setCoches} invoca \texttt{recalcularTiempo(i, j)} con la función BPR: sin tráfico cada calle vale \(10{,}0\,\text{s}\), por lo que el camino más corto tarda \(20{,}0\,\text{s}\). Al cargar \texttt{C1-C2} con 20 coches, su coste supera los \(37\,\text{s}\) y \texttt{rutaMasRapida} desvía automáticamente por \texttt{C1-C5-C2-C3} (\(30{,}0\,\text{s}\)); al cargar también \texttt{C1-C5}, rodea por \texttt{C4} (\(40{,}0\,\text{s}\)).
+    \item Al pasar \texttt{Set.of("C2")} como conjunto de atascos, \texttt{rutaMasRapida} suma \texttt{PENALIZACION\_\allowbreak ATASCO} (\texttt{1000.0}) a las entradas que llegan a \texttt{C2}. Como \texttt{C2} es paso obligado hacia \texttt{C3}, devuelve la mejor ruta disponible con coste \(1040{,}0\,\text{s}\) en lugar de devolver \texttt{null}. Con los valores intermedios finales (\texttt{8, 2, 1, 2}), la ruta directa sigue ganando (\(24{,}7\,\text{s}\)).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \insertarCaptura{captura_prueba_rutas.png}{captura\_prueba\_rutas.png}{Ejecutar \texttt{java -cp bin PruebaRutas} y capturar la salida completa de consola.}
+    \caption{Prueba J1: ejecución de \texttt{PruebaRutas} verificando \texttt{MatrizUtil}, \texttt{Trafico} y \texttt{Ruta}}
+    \label{fig:j1-rutas}
+\end{figure}
+
+\subsubsection{Prueba J2: Concurrencia, UDP, semáforos y atascos (\texttt{LanzadorCamaras}, \texttt{CamaraCruce}, \texttt{ReceptorUDP} y \texttt{SimulacionTrafico})}
+\label{prueba:j2}
+
+\textbf{Objetivo:} comprobar en una sesión real de consola el funcionamiento conjunto de todas las clases concurrentes y de simulación: los 6 hilos \texttt{CamaraCruce} (\texttt{C1}--\texttt{C6}), el servidor \texttt{ReceptorUDP} en \texttt{localhost:5000}, el avance de los 30 vehículos \texttt{Coche}, los semáforos adaptativos (\texttt{Trafico.\allowbreak elegirVerde}), el bloqueo de cruces (\texttt{SimulacionTrafico.\allowbreak cambiarAtasco}) y el cierre ordenado con \texttt{SALIR}.
+
+\textbf{Comando y secuencia en consola:}
+\begin{verbatim}
+java -cp bin LanzadorCamaras
+RESUMEN
+(esperar 2 segundos)
+C3
+RESUMEN
+SALIR
+\end{verbatim}
+
+\textbf{Resultado observado (Figura~\ref{fig:j2-consola}) y análisis sobre las clases Java:}
+\begin{itemize}
+    \item \textbf{Hilos y sockets UDP (\texttt{CamaraCruce} y \texttt{ReceptorUDP}):} \texttt{LanzadorCamaras.main} instancia \texttt{SimulacionTrafico} (que lanza \texttt{ReceptorUDP} como hilo \textit{daemon} en \texttt{DatagramSocket(5000)}) y arranca 6 hilos \texttt{CamaraCruce}. Cada cámara cuenta sus tramos dentro de un bloque \texttt{synchronized (coches)} (evitando \texttt{Concurrent\allowbreak Modification\allowbreak Exception}) y envía datagramas \texttt{CAMARA;C3;C2-C3:8;Ext3-C3:2} cada \(1500\,\text{ms}\) a \texttt{Trafico.\allowbreak actualizar}. En los 13 tramos de la tabla de la Figura~\ref{fig:j2-consola} se comprueba que \texttt{Reales} y \texttt{UDP} coinciden exactamente, sumando los 30 vehículos activos.
+    \item \textbf{Semáforos adaptativos y circulación (\texttt{SimulacionTrafico} y \texttt{Coche}):} en cada tick, \texttt{moverCoches()} consulta \texttt{Trafico.\allowbreak elegirVerde} (\texttt{prioridad} = \texttt{getCoches(tramo)} + \texttt{getEspera(tramo)}), abriendo un único tramo por cruce y sumando \texttt{1} al \texttt{Bonus} de los tramos con coches que quedan en \texttt{rojo} para evitar la inanición. De cada vía en verde pasan hasta \texttt{COCHES\_POR\_TURNO} (\texttt{5}) coches respetando \texttt{CAPACIDAD\_\allowbreak TRAMO} (\texttt{12}), orden FIFO y sustitución automática en destino (\texttt{crearCoche()}).
+    \item \textbf{Atascos y parada limpia (\texttt{cambiarAtasco} y \texttt{detener}):} al escribir \texttt{C3}, \texttt{atascados} (\texttt{Concurrent\allowbreak HashMap.\allowbreak newKeySet()}) registra el bloqueo y \texttt{moverCoches()} detiene el paso en \texttt{C3} (\texttt{Cruces atascados: [C3]}), reteniendo coches en \texttt{C2-C3} y \texttt{Ext3-C3} al tratarse de un ciclo dirigido único (\texttt{C2} $\rightarrow$ \texttt{C3} $\rightarrow$ \texttt{C6} $\rightarrow$ \texttt{C5} $\rightarrow$ \texttt{C2}). Al escribir \texttt{SALIR}, las 6 cámaras salen de su bucle mediante bandera \texttt{volatile}, cierran sus sockets UDP en el bloque \texttt{finally} y muestran \texttt{Camaras detenidas.}.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \insertarCaptura{captura_consola_resumen.png}{captura\_consola\_resumen.png}{Ejecución de \texttt{LanzadorCamaras} mostrando \texttt{Reales == UDP}, \texttt{Bonus}, semáforos, bloqueo de \texttt{C3} y cierre con \texttt{SALIR}.}
+    \caption{Prueba J2: comunicación UDP, semáforos adaptativos, bloqueo de \texttt{C3} y cierre en consola}
+    \label{fig:j2-consola}
+\end{figure}
+
+\subsection{Comprobación visual mediante el panel web (\texttt{TraficoServlet} en Tomcat 9)}
+\label{subsec:pruebas-web}
+
+Para observar gráficamente el funcionamiento de las clases de \texttt{src/} sin duplicar lógica, \texttt{web/src/\allowbreak TraficoServlet.java} despliega un panel en Apache Tomcat~9 accesible desde \url{http://localhost:8080/TraficoSD/panel} mediante un mapa vectorial SVG actualizado en vivo por JSON (\texttt{?estado=1}).
+
+\subsubsection{Prueba W1: Arranque en Tomcat 9 y modo automático (\texttt{init} y \texttt{doGet})}
+\label{prueba:w1}
+
+\textbf{Pasos y verificación:} al ejecutar \texttt{web\symbol{92}\allowbreak INICIAR\_TOMCAT.bat}, el script compila \texttt{src/*.java} junto con \texttt{TraficoServlet.java} y abre el navegador. En \texttt{init()}, el servlet arranca 12 vehículos en modo automático (\texttt{DENSIDAD\_AUTO = 12}), los hilos de turno/interpolación visual y las 6 cámaras UDP en \texttt{localhost:5000}. Como se observa en la Figura~\ref{fig:w1-auto}, el mapa muestra los 6 cruces, las placas UDP, los semáforos y los vehículos circulando hacia su destino (\texttt{2..6}) junto con la tabla en vivo (\texttt{Reales}, \texttt{UDP}, \texttt{Bonus} y \texttt{Semaforo}).
+
+\begin{figure}[H]
+    \centering
+    \insertarCaptura{captura_web_automatico.png}{captura\_web\_automatico.png}{Panel web en modo \texttt{Automatico (12)} con los vehículos circulando, controles y tabla UDP.}
+    \caption{Prueba W1: panel web servido por \texttt{TraficoServlet} en modo automático}
+    \label{fig:w1-auto}
+\end{figure}
+
+\subsubsection{Prueba W2: Modo manual y seguimiento de vehículos (\texttt{doPost})}
+\label{prueba:w2}
+
+\textbf{Pasos y verificación:} al pulsar \texttt{Manual (0)}, \texttt{doPost} vacía la lista compartida y desactiva la reposición automática. Seleccionando la entrada \texttt{Ext1-C1}, destino \texttt{C6} y cantidad \texttt{2} y pulsando \texttt{Anadir}, el servlet comprueba previamente que existe camino dirigido (rechazando destinos inalcanzables como \texttt{Ext3-C3} hacia \texttt{C4}) y crea exactamente esos 2 coches. En la Figura~\ref{fig:w2-manual} se observa su desplazamiento con etiqueta \texttt{6} y su estado individual en \textit{Vehiculos en circulacion} hasta salir por \texttt{C6}.
+
+\begin{figure}[H]
+    \centering
+    \insertarCaptura{captura_web_manual.png}{captura\_web\_manual.png}{Modo \texttt{Manual (0)} con 2 coches lanzados desde \texttt{Ext1-C1} hacia \texttt{C6} circulando por el mapa.}
+    \caption{Prueba W2: lanzamiento y seguimiento de vehículos en modo manual}
+    \label{fig:w2-manual}
+\end{figure}
+
+\subsubsection{Prueba W3: Atasco interactivo desde navegador y parada limpia (\texttt{doPost} y \texttt{destroy})}
+\label{prueba:w3}
+
+\textbf{Pasos y verificación:} al pulsar \texttt{C3} en la web, \texttt{doPost} ejecuta \texttt{cambiarAtasco("C3")} sobre la simulación; el botón cambia a rojo (\texttt{C3 (ATASCO)}), el nodo \texttt{C3} del plano SVG se ilumina en rojo y los coches detenidos esperando ante el cruce muestran borde rojo (\texttt{"parado": true} en el JSON), como recoge la Figura~\ref{fig:w3-atasco}. Al concluir las pruebas y ejecutar \texttt{web\symbol{92}\allowbreak DETENER\_TOMCAT.bat}, Tomcat invoca \texttt{TraficoServlet.\allowbreak destroy()}, deteniendo las 6 cámaras y los hilos internos y dejando libres los puertos \texttt{8080} y \texttt{5000}.
+
+\begin{figure}[H]
+    \centering
+    \insertarCaptura{captura_web_atasco.png}{captura\_web\_atasco.png}{Cruce \texttt{C3} bloqueado desde el navegador (\texttt{C3 (ATASCO)}) con vehículos retenidos en borde rojo.}
+    \caption{Prueba W3: bloqueo interactivo de \texttt{C3} en el panel web}
+    \label{fig:w3-atasco}
+\end{figure}
+
+\subsection{Resumen de pruebas y cobertura de clases}
+\label{subsec:resumen-pruebas}
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{|l|p{4.0cm}|p{5.4cm}|l|l|}
+        \hline
+        \textbf{Prueba} & \textbf{Clases Java} & \textbf{Qué valida} & \textbf{Resultado} & \textbf{Figura} \\
+        \hline
+        J1 & \texttt{MatrizUtil}, \texttt{Trafico}, \texttt{Ruta}, \texttt{PruebaRutas} & Potencias \(M^k\), función BPR, rutas \((\min,+)\) y penalización por atasco & Correcto & Fig.~\ref{fig:j1-rutas} \\
+        \hline
+        J2 & \texttt{LanzadorCamaras}, \texttt{CamaraCruce}, \texttt{ReceptorUDP}, \texttt{SimulacionTrafico}, \texttt{Coche} & Hilos UDP en puerto 5000 (\texttt{Reales == UDP}), semáforos, \texttt{Bonus}, atasco \texttt{C3} y \texttt{SALIR} & Correcto & Fig.~\ref{fig:j2-consola} \\
+        \hline
+        W1 & \texttt{TraficoServlet} (\texttt{init}, \texttt{doGet}) & Despliegue Tomcat~9, mapa SVG, JSON, modo automático y tabla UDP & Correcto & Fig.~\ref{fig:w1-auto} \\
+        \hline
+        W2 & \texttt{TraficoServlet} (\texttt{doPost}) & Modo manual, validación de destinos y seguimiento de coches propios & Correcto & Fig.~\ref{fig:w2-manual} \\
+        \hline
+        W3 & \texttt{TraficoServlet} (\texttt{doPost}, \texttt{destroy}) & Atasco web de \texttt{C3}, retención en rojo y liberación de puertos 8080/5000 & Correcto & Fig.~\ref{fig:w3-atasco} \\
+        \hline
+    \end{tabular}
+    \caption{Resumen de cobertura sobre las clases Java y resultados obtenidos}
+    \label{tab:resumen-pruebas}
+\end{table}
+
+\clearpage
+\section{Bibliografía}
+\noindent Para la función BPR:
+\newline \url{https://www.aequilibrae.com/latest/python/traffic_assignment/volume_delay_functions.html}
+\smallskip
+\url{https://www.researchgate.net/figure/The-Bureau-of-Public-Roads-BPR-function-relating-the-travel-time-to-the-flow-It-is_fig2_2173459}
+\smallskip
+\newline \noindent Para el cálculo de la ruta más rápida:
+\newline 
+\url{https://es.wikipedia.org/wiki/Semianillo}
+\smallskip
+\url {https://es.wikipedia.org/wiki/Geometr%C3%ADa_tropical}
+
+
+\noindent Documentación oficial de Java sobre concurrencia y sincronización:\\
+\url{https://docs.oracle.com/javase/tutorial/essential/concurrency/sync.html}
+
+\medskip
+\noindent Documentación oficial de Java sobre datagramas UDP:\\
+\url{https://docs.oracle.com/javase/tutorial/networking/datagrams/index.html}
+
+\medskip
+\noindent Apuntes y material de clase de la asignatura \textit{Sistemas Distribuidos} (Universidad de Valladolid, curso 2026--2027).
+
+% ==============================================================================
+% NOTA PARA \section{Acerca del uso de la IA} (en el documento grupal):
+% Recordar indicar que la IA ha ayudado bastante en el desarrollo de
+% TraficoServlet.java (representación gráfica en SVG del mapa y actualización
+% dinámica en tiempo real del panel web en Tomcat 9), partiendo de la base de
+% Servlets vista en clase.
+% ==============================================================================
+
+\clearpage
+\section{Acerca del uso de la IA}
+
+Se han utilizado Claude y Gemini como apoyo puntual en la parte de cámaras, comunicación UDP y panel web. El diseño y el código principal de las cámaras se desarrollaron previamente; la IA se usó para consultar dudas y revisar, y todo se comprobó ejecutando el programa.
+
+\begin{itemize}
+    \item \textbf{Concurrencia en Java} (Claude y Gemini): dudas sobre el uso de \texttt{synchronized} sobre la lista compartida de coches y de \texttt{volatile} en las banderas de parada de los hilos. Se revisó que el conteo de las cámaras no entrara en conflicto con el movimiento de los coches.
+    \item \textbf{Integración con el resto de clases} (Claude y Gemini): revisión de que \texttt{CamaraCruce} y \texttt{LanzadorCamaras} encajaban con \texttt{SimulacionTrafico}, \texttt{Trafico} y \texttt{ReceptorUDP}: formato del mensaje UDP, nombres de métodos y puerto.
+    \item \textbf{Panel web} (Claude y Gemini): se utilizó la IA para elaborar una interfaz gráfica en el servlet que permitiera visualizar la simulación y probar distintos escenarios: mapa de calles y semáforos, movimiento de los coches, modo automático o manual, cambio de velocidad, lanzamiento de vehículos desde una entrada y bloqueo de cruces. La estructura del servlet (\texttt{init}, \texttt{doGet}, \texttt{doPost}) ya se conocía de las prácticas de clase, por lo que la ayuda se centró en la parte gráfica (HTML, SVG y JavaScript). El resultado se probó en Tomcat~9 y se corrigieron los saltos de los coches en el mapa.
+    \item \textbf{Scripts de Tomcat} (Claude y Gemini): para facilitar que el servlet funcione en distintos equipos y simplificar su prueba, en lugar de lanzar cada clase y comando por consola se elaboraron con ayuda de la IA unos archivos \texttt{.bat} que compilan, despliegan y arrancan Tomcat con un solo clic, y otro que lo detiene. Se probaron en local.
+\end{itemize}
+
+\end{document}
